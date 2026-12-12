@@ -13,7 +13,7 @@ namespace Awakening.Core
     ///
     /// Engine-free: tick it with real (unscaled) seconds. Astral mode slows the world, not the meter.
     /// </summary>
-    public sealed class ResonanceModel
+    public sealed partial class ResonanceModel
     {
         readonly ResonanceTuning _t;
         readonly BandTracker _band;

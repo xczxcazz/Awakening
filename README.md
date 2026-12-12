@@ -29,6 +29,22 @@ These hold everywhere in the game and in every pull request.
 8. Open `Assets/_Awakening/Scenes/Marketplace.unity` and press **Play**.
 9. **Commit what Unity generated** on that first open: the `.meta` files, `Assets/_Awakening/Settings/`, `Assets/_Awakening/Scenes/`, `Assets/_Awakening/Art/Materials/`, `ProjectSettings/` and `Packages/packages-lock.json`. Never commit `Library/`, `Temp/`, `Logs/` or `UserSettings/` (already ignored).
 
+## Play the whole game
+
+Open `Assets/_Awakening/Scenes/Title.unity` and press **Play**. The title screen offers **Continue** (when a journey is saved), **New journey**, **Settings** and **Quit**. A journey runs life by life: an opening card, the life's scenes, its later years, a calm release into light, the Akashic review, the Horizon Sanctuary, then the next life. Every scene still plays on its own when opened directly, as before.
+
+Progress saves when each step begins, every two minutes, from the pause menu (**Esc > Save and return to title**) and when the game quits. The save is one JSON file: `%USERPROFILE%\AppData\LocalLow\Awakening\Awakening\journey.json` on Windows. Delete it to start clean.
+
+The flow rules are engine-free in `Core/Journey/` (`JourneyFlow`, `LifeCatalog`, `PassageText`, the save format and a Resonance snapshot) with tests in `Tests/EditMode/JourneyTests.cs`. `Gameplay/Journey/JourneyDirector` runs them; scenes report progress with `JourneyDirector.SetFlag` and `JourneyDirector.CompleteStep`, which do nothing when no journey is running.
+
+## Build for Windows (play without Unity)
+
+- **From Unity:** **Awakening > Build Windows Player**. The build lands in `Builds/Windows/`; double-click `Awakening.exe`. Keep the folder together (the exe needs `Awakening_Data` and `UnityPlayer.dll` beside it).
+- **From a terminal, Unity closed:** `.\tools\build-windows.ps1` (PowerShell, repo root). Same build, plus `Builds/Awakening-Windows-<version>.zip` to copy to another PC. Pass `-Unity "<path to Unity.exe>"` if Unity is not in the default Hub folder.
+- Needs the **Windows Build Support (Mono)** module, which the Windows editor installs by default. Mono scripting, 64-bit, no C++ toolchain needed.
+- The first build compiles every shader variant and takes longer; later builds are quicker. `Builds/` is never committed.
+- The player opens borderless full screen at the desktop resolution. Settings has a 1280 x 720 window option. Unity's log is at `%USERPROFILE%\AppData\LocalLow\Awakening\Awakening\Player.log`.
+
 ## Controls (Marketplace greybox)
 
 | Action | Keyboard and mouse | Gamepad |

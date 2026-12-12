@@ -42,6 +42,7 @@ namespace Awakening.EditorTools
 
         static readonly string[] SceneNames =
         {
+            "Title",             // Title screen (TitleScreen installs itself at runtime; see ShellBootstrap)
             "Marketplace",       // Scene 1: empathy and non-harm
             "MirrorChamber",     // Scene 2: self-love and ego reduction
             "HorizonSanctuary",  // Scene 3: visiting loved ones (never gated)
@@ -80,7 +81,7 @@ namespace Awakening.EditorTools
             EnsureScenes(mats, tuning, profile);
 
             AssetDatabase.SaveAssets();
-            Debug.Log("[Awakening] Setup complete. Open Assets/_Awakening/Scenes/Marketplace.unity and press Play.");
+            Debug.Log("[Awakening] Setup complete. Open Assets/_Awakening/Scenes/Title.unity (whole game) or any scene, and press Play.");
         }
 
         // ------------------------------------------------------------------ folders and assets

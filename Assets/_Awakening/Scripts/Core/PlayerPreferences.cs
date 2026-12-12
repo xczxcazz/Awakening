@@ -48,5 +48,7 @@ namespace Awakening.Core
         public BreathAssistMode breathAssist = BreathAssistMode.Hold;
         public QualityTier qualityTier = QualityTier.Auto;
         public bool showGroundingTransition = true;
+        /// <summary>Borderless full screen at the desktop resolution (default), or a 1280x720 window.</summary>
+        public bool fullscreen = true;
     }
 }

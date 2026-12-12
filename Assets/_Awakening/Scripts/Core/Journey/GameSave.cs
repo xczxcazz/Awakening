@@ -22,6 +22,14 @@ namespace Awakening.Core.Journey
         Rebirth = 6,
         /// <summary>The next life is not written yet. The journey waits here.</summary>
         ToBeContinued = 7,
+        /// <summary>After the seventh life: the Bindu Singularity (scene).</summary>
+        Bindu = 8,
+        /// <summary>The Lantern reveal: the warm light that helped every earlier life was the player.</summary>
+        Lantern = 9,
+        /// <summary>The closing card of the whole journey.</summary>
+        Ending = 10,
+        /// <summary>The journey is complete. Continue opens the Bindu for free practice.</summary>
+        Complete = 11,
     }
 
     /// <summary>What the Akashic review keeps of a finished life. Never shown as numbers.</summary>

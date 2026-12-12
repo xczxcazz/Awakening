@@ -14,6 +14,12 @@ namespace Awakening.Core
         InformedCompassion,
         /// <summary>Mirror Chamber heavy form dissolved. Once per form.</summary>
         SelfCompassion,
+        /// <summary>
+        /// Mirror Chamber heavy form dissolved after the player looked at where the thought began (its root memory)
+        /// and answered it from there. SelfCompassion scaled by the informed multiplier, mirroring InformedCompassion.
+        /// Shares SelfCompassion's once-per-form key, so a form never pays twice.
+        /// </summary>
+        InformedSelfCompassion,
         /// <summary>Sarcasm, dismissal, judgment.</summary>
         Reactive,
         /// <summary>Shouting, threats, intimidation (verbal only).</summary>

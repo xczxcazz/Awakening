@@ -133,6 +133,7 @@ namespace Awakening.Core
                 case ResonanceAct.Patient:
                 case ResonanceAct.InformedCompassion:
                 case ResonanceAct.SelfCompassion:
+                case ResonanceAct.InformedSelfCompassion:
                     cue = SoundCue.Compassion;
                     return true;
                 case ResonanceAct.Reactive:

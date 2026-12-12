@@ -1,4 +1,5 @@
 using Awakening.Core;
+using Awakening.Core.Mirror;
 using UnityEngine;
 
 namespace Awakening.Gameplay
@@ -9,5 +10,6 @@ namespace Awakening.Gameplay
     {
         public ResonanceTuning resonance = new ResonanceTuning();
         public AstralTuning astral = new AstralTuning();
+        public MirrorTuning mirror = new MirrorTuning();
     }
 }

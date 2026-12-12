@@ -240,6 +240,8 @@ namespace Awakening.Tests
             Assert.AreEqual(SoundCue.Compassion, c1);
             Assert.IsTrue(CueLibrary.TryCueForAct(ResonanceAct.SelfCompassion, out var c2));
             Assert.AreEqual(SoundCue.Compassion, c2);
+            Assert.IsTrue(CueLibrary.TryCueForAct(ResonanceAct.InformedSelfCompassion, out var c4));
+            Assert.AreEqual(SoundCue.Compassion, c4);
             Assert.IsTrue(CueLibrary.TryCueForAct(ResonanceAct.Harm, out var c3));
             Assert.AreEqual(SoundCue.Reactive, c3);
             Assert.IsFalse(CueLibrary.TryCueForAct(ResonanceAct.Neutral, out _), "walking away is silent");

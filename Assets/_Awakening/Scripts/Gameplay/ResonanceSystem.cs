@@ -24,6 +24,7 @@ namespace Awakening.Gameplay
         public AstralTuning Astral => _astral;
         public ResonanceGate ThreadInspectionGate { get; private set; }
         public ResonanceGate AkashicGate { get; private set; }
+        public ResonanceGate MirrorDeepGate { get; private set; }
         public ResonanceGate BinduPathGate { get; private set; }
         public ResonanceGate BinduEntryGate { get; private set; }
 
@@ -67,6 +68,7 @@ namespace Awakening.Gameplay
             Model.BandChanged += OnBandChanged;
             ThreadInspectionGate = ResonanceGate.ThreadInspection(_tuning);
             AkashicGate = ResonanceGate.AkashicArchive(_tuning);
+            MirrorDeepGate = ResonanceGate.MirrorDeepLayer(_tuning);
             BinduPathGate = ResonanceGate.BinduPath(_tuning);
             BinduEntryGate = ResonanceGate.BinduEntry(_tuning);
             VisualResonance01 = AudioResonance01 = Model.Resonance / 100f;
@@ -84,6 +86,7 @@ namespace Awakening.Gameplay
                 float r = Model.Resonance, d = Model.Distortion;
                 ThreadInspectionGate.Update(r, d, dt);
                 AkashicGate.Update(r, d, dt);
+                MirrorDeepGate.Update(r, d, dt);
                 BinduPathGate.Update(r, d, dt);
                 BinduEntryGate.Update(r, d, dt);
             }

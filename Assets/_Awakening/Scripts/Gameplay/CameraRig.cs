@@ -30,6 +30,40 @@ namespace Awakening.Gameplay
 
         public void SetTarget(Transform t) => target = t;
 
+        /// <summary>Embodied camera stays inside these bounds (small rooms). Null = unbounded.</summary>
+        public Bounds? EmbodiedBounds { get; set; }
+        /// <summary>Awareness stays inside these bounds while astral. Null = only the default floor height applies.</summary>
+        public Bounds? AstralBounds { get; set; }
+        /// <summary>Lowest awareness height while astral when no bounds are set.</summary>
+        public float AstralMinHeight { get; set; } = 0.3f;
+
+        /// <summary>Per-scene framing: orbit distance, look-at height, pitch limits and the starting angle.</summary>
+        public void Configure(float orbitDistance, float lookHeight, float pitchMin, float pitchMax, float startYaw, float startPitch)
+        {
+            distance = orbitDistance;
+            height = lookHeight;
+            minPitch = pitchMin;
+            maxPitch = pitchMax;
+            _yaw = startYaw;
+            _pitch = Mathf.Clamp(startPitch, pitchMin, pitchMax);
+        }
+
+        /// <summary>Snap to the embodied framing now, without easing (scene start, new visit).</summary>
+        public void SnapToTarget()
+        {
+            if (target == null) return;
+            Vector3 focus = target.position + Vector3.up * height;
+            transform.position = Clamp(focus + Quaternion.Euler(_pitch, _yaw, 0f) * new Vector3(0f, 0f, -distance), EmbodiedBounds);
+            transform.LookAt(focus);
+        }
+
+        static Vector3 Clamp(Vector3 p, Bounds? b)
+        {
+            if (!b.HasValue) return p;
+            var v = b.Value;
+            return new Vector3(Mathf.Clamp(p.x, v.min.x, v.max.x), Mathf.Clamp(p.y, v.min.y, v.max.y), Mathf.Clamp(p.z, v.min.z, v.max.z));
+        }
+
         public void EnterAstral()
         {
             _astral = true;
@@ -58,7 +92,7 @@ namespace Awakening.Gameplay
                 Vector2 mv = InputBridge.Move;
                 Vector3 move = rot * new Vector3(mv.x, 0f, mv.y) * speed + Vector3.up * InputBridge.Vertical * vSpeed;
                 _astralPos += move * dt;
-                _astralPos.y = Mathf.Max(0.3f, _astralPos.y);
+                _astralPos = AstralBounds.HasValue ? Clamp(_astralPos, AstralBounds) : new Vector3(_astralPos.x, Mathf.Max(AstralMinHeight, _astralPos.y), _astralPos.z);
                 transform.SetPositionAndRotation(_astralPos, rot);
                 return;
             }
@@ -67,7 +101,7 @@ namespace Awakening.Gameplay
             _yaw += look.x;
             _pitch = Mathf.Clamp(_pitch - look.y, minPitch, maxPitch);
             Vector3 focus = target.position + Vector3.up * height;
-            Vector3 want = focus + Quaternion.Euler(_pitch, _yaw, 0f) * new Vector3(0f, 0f, -distance);
+            Vector3 want = Clamp(focus + Quaternion.Euler(_pitch, _yaw, 0f) * new Vector3(0f, 0f, -distance), EmbodiedBounds);
             transform.position = Vector3.Lerp(transform.position, want, 1f - Mathf.Exp(-followSharpness * dt));
             transform.LookAt(focus);
         }

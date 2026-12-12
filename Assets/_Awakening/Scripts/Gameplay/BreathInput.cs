@@ -19,6 +19,17 @@ namespace Awakening.Gameplay
         /// <summary>0..1 position in the target breath cycle, for a pacing orb or the bindu-light pulse.</summary>
         public static float PacingPhase01 { get; private set; }
         public static BreathQuality LastQuality { get; private set; }
+        /// <summary>Raised after every completed cycle with its score (None when off pace). Scenes use it to pace their own beats.</summary>
+        public static event System.Action<BreathQuality> CycleCompleted;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            // Fast Enter Play Mode skips domain reload.
+            PacingPhase01 = 0f;
+            LastQuality = BreathQuality.None;
+            CycleCompleted = null;
+        }
 
         void Update()
         {
@@ -78,6 +89,7 @@ namespace Awakening.Gameplay
         static void Complete(ResonanceModel model, float inhale, float exhale)
         {
             LastQuality = model.BreathCycle(inhale, exhale);
+            CycleCompleted?.Invoke(LastQuality);
         }
     }
 }

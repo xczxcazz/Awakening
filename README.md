@@ -45,18 +45,24 @@ These hold everywhere in the game and in every pull request.
 
 Try this: walk toward the fruit stall, get snapped at by Teo, click out, drift to him and look into the dark knot, return to your body, and answer him with what you saw. Breathing slowly with B (about 5.5 breaths a minute) while standing still settles the bindu-light.
 
+### Mirror Chamber (Scene 2)
+
+Open `Assets/_Awakening/Scenes/MirrorChamber.unity` and press **Play**. Same controls, plus **Tab** (D-pad right) to pick the next thought.
+
+Critical thoughts orbit you as dark, heavy forms and slow you down. Walk to the mirror on the far wall and press E to meet one. You can agree with it (it gets heavier), push it away (it drifts back after a while), or answer it kindly. A thought you answered kindly dissolves into light over two slow breaths (hold B as the ring grows, release as it shrinks). Click out (Space) and sink (F) to follow a thought's thread down to the memory where it began; answering it from there takes one breath. When the room is clear and you have settled, the mirror opens into a hall of glass. Three breaths on the dais reach the warm white light. Each visit is remembered: new thoughts, a new colour (seven in all), keepsakes in the room and more of the hall.
+
 ## Layout
 
 ```
 Assets/_Awakening/
   Scenes/            Marketplace, MirrorChamber, HorizonSanctuary, BinduSingularity, AkashicRecord (made by the bootstrap)
   Scripts/
-    Core/            Awakening.Core: engine-free rules (Resonance model, gates, life review). No UnityEngine references.
-    Gameplay/        Awakening.Gameplay: ResonanceSystem, click-out, player, breath, beings, knots, threads, Marketplace
+    Core/            Awakening.Core: engine-free rules (Resonance model, gates, life review, Mirror Chamber session). No UnityEngine references.
+    Gameplay/        Awakening.Gameplay: ResonanceSystem, click-out, player, breath, beings, knots, threads, Marketplace, MirrorChamber
     Audio/           Awakening.Audio: the adaptive soundscape (tone layer, harmonic bed, world bed, cues, knot hums)
-    Presentation/    Awakening.Presentation: world feedback, bindu-light indicator, quality tier and render scale
+    Presentation/    Awakening.Presentation: world feedback, bindu-light indicator, quality tier and render scale, mirror reflection
     Editor/          Awakening.Editor: project bootstrap (URP, quality, scenes)
-  Tests/EditMode/    Awakening.Tests.EditMode: Resonance rules tests
+  Tests/EditMode/    Awakening.Tests.EditMode: Resonance and Mirror Chamber rules tests
   Settings/          URP assets, post profile, Resonance tuning asset (made by the bootstrap)
   Art/ Audio/ Prefabs/
 tools/ResonanceTests/  Runs the Core tests outside Unity with `dotnet test`
@@ -79,6 +85,8 @@ Assembly dependencies flow one way: `Core <- Gameplay <- Audio, Presentation <- 
 - **Cues** play on their own from `ResonanceModel` events (compassion, reactive words, knot released, paced breath, band changes) and from click-out. Scenes can add more with `SoundscapeDirector.PlayCue`.
 - Every number lives in `Core/AudioTuning.cs`, exposed as `Settings/Audio/Resources/AudioTuning.asset` (made by **Awakening > Set Up Audio**, which also runs on first open).
 
+**Mirror Chamber** (`Core/Mirror/`, `Gameplay/MirrorChamber/`) runs its rules in an engine-free `MirrorChamberSession`. Meter changes use the spec's tags only: agreeing with a thought is Reactive (self-judgment), pushing it away is Neutral, a dissolved thought is SelfCompassion (InformedSelfCompassion after seeing its origin, 1.5x, once per form), seeing an origin gives nothing by itself, and reaching the light is the scene objective (UntangleKnot). The mirror opens on the spec's Mirror deep-layer gate (R 60 held 5 s). Visits are practice: they change what the next visit brings and never move the meter. The mirror is one reflection camera at 256 px tall on the iGPU tier (512 on Standard), off while clicked out; the hall's glass floor is faked with upside-down copies, no second pass.
+
 **Graphics tiers.** "Integrated GPU" (default): 0.85 render scale with bilinear upscale, no MSAA, no HDR, no post-processing, one 1024 shadow map at 25 m, per-vertex extra lights. "Standard": full scale, 2x MSAA, HDR, soft shadows, and a post volume for saturation, vignette and grain. On Auto, the game picks the tier from the GPU and drops render scale (to 0.6 at the lowest) if the frame rate stays under 40 fps.
 
 ## Tests
@@ -89,6 +97,6 @@ Assembly dependencies flow one way: `Core <- Gameplay <- Audio, Presentation <- 
 ## Not done yet
 
 - Real art, the bindu-light's final look (white, warm, enveloping), and UI Toolkit screens to replace the IMGUI placeholders.
-- Mirror Chamber, Horizon Sanctuary, Bindu Singularity and Akashic Record scenes are empty shells.
+- Horizon Sanctuary, Bindu Singularity and Akashic Record scenes are empty shells.
 - The 7-life story arc, the Akashic life-review flow and reincarnation between scenes (the rules exist in `Core/LifeReview.cs`).
 - OpenXR and a VR camera rig (late 2027 to 2028).

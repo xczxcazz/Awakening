@@ -197,6 +197,11 @@ namespace Awakening.Core
                     AddCoherence(_t.selfCompassionCoherence);
                     AddDistortionRaw(_t.selfCompassionDistortion);
                     break;
+                case ResonanceAct.InformedSelfCompassion:
+                    if (!ConsumeOnce("self:", onceKey)) return false;
+                    AddCoherence(_t.selfCompassionCoherence * _t.informedMultiplier);
+                    AddDistortionRaw(_t.selfCompassionDistortion * _t.informedMultiplier);
+                    break;
                 case ResonanceAct.Reactive:
                     ApplyReactive(_t.reactiveCoherence, _t.reactiveDistortion);
                     break;

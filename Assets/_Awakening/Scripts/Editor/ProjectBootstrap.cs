@@ -2,6 +2,7 @@ using System.IO;
 using System.Reflection;
 using Awakening.Gameplay;
 using Awakening.Gameplay.Marketplace;
+using Awakening.Gameplay.MirrorChamber;
 using Awakening.Presentation;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -17,7 +18,7 @@ namespace Awakening.EditorTools
     ///  - URP pipeline assets: "Integrated GPU" tier and "Standard" tier, sharing one forward renderer
     ///  - Quality levels with the iGPU tier as the default
     ///  - Greybox materials, a Resonance tuning asset and a post-processing profile (Standard tier only)
-    ///  - Scenes for each GDD scene, with the Marketplace wired to its director
+    ///  - Scenes for each GDD scene, with the Marketplace and the Mirror Chamber wired to their directors
     /// Safe to re-run: existing assets are kept and only missing pieces are created.
     ///
     /// Minimum spec (Mike, Dec 2026): a ~5-year-old laptop with 2021-era integrated graphics,
@@ -37,6 +38,7 @@ namespace Awakening.EditorTools
         const string StandardPath = RenderingDir + "/URP_Standard.asset";
         const string PostProfilePath = RenderingDir + "/PP_Resonance.asset";
         const string TuningPath = ResonanceDir + "/ResonanceTuning.asset";
+        const string MirrorMaterialPath = MaterialsDir + "/M_Mirror.mat";
 
         static readonly string[] SceneNames =
         {
@@ -51,8 +53,9 @@ namespace Awakening.EditorTools
         {
             EditorApplication.delayCall += () =>
             {
-                if (Application.isBatchMode || File.Exists(IgpuPath)) return;
-                Debug.Log("[Awakening] First open: running project setup (Awakening > Set Up Project).");
+                // Also re-runs once after pulling the Mirror Chamber, so its material and scene wiring appear without a menu click.
+                if (Application.isBatchMode || (File.Exists(IgpuPath) && File.Exists(MirrorMaterialPath))) return;
+                Debug.Log("[Awakening] Running project setup (Awakening > Set Up Project) to create missing assets.");
                 SetUp();
             };
         }
@@ -248,17 +251,21 @@ namespace Awakening.EditorTools
 
         public struct Materials
         {
-            public Material Greybox, Glow;
+            public Material Greybox, Glow, Additive, Mirror;
         }
 
         static Materials EnsureMaterials()
         {
             var greybox = EnsureMaterial(MaterialsDir + "/M_Greybox.mat", "Universal Render Pipeline/Simple Lit", transparent: false);
             var glow = EnsureMaterial(MaterialsDir + "/M_AstralGlow.mat", "Universal Render Pipeline/Unlit", transparent: true);
-            return new Materials { Greybox = greybox, Glow = glow };
+            // Additive, double-sided, textured through property blocks: glows, lines, monoliths, motes (Mirror Chamber).
+            var additive = EnsureMaterial(MaterialsDir + "/M_AstralAdditive.mat", "Universal Render Pipeline/Particles/Unlit", transparent: true, additive: true);
+            // Mirror glass: samples the one low-resolution reflection pass (Presentation/MirrorReflection).
+            var mirror = EnsureMaterial(MirrorMaterialPath, "Awakening/MirrorSurface", transparent: false);
+            return new Materials { Greybox = greybox, Glow = glow, Additive = additive, Mirror = mirror };
         }
 
-        static Material EnsureMaterial(string path, string shaderName, bool transparent)
+        static Material EnsureMaterial(string path, string shaderName, bool transparent, bool additive = false)
         {
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (mat != null) return mat;
@@ -269,7 +276,11 @@ namespace Awakening.EditorTools
                 return null;
             }
             mat = new Material(shader);
-            if (transparent)
+            if (additive)
+            {
+                MirrorArt.ConfigureTransparent(mat, additive: true);
+            }
+            else if (transparent)
             {
                 // URP Unlit, Transparent surface, alpha blend, no depth write.
                 mat.SetFloat("_Surface", 1f);
@@ -320,12 +331,40 @@ namespace Awakening.EditorTools
                 {
                     var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
                     if (SceneNames[i] == "Marketplace") PopulateMarketplace(mats, tuning, profile);
+                    if (SceneNames[i] == "MirrorChamber") PopulateMirrorChamber(mats, tuning, profile);
                     EditorSceneManager.SaveScene(scene, path);
+                }
+                else if (SceneNames[i] == "MirrorChamber")
+                {
+                    // The scaffold created this scene empty; wire it once.
+                    var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+                    if (Object.FindFirstObjectByType<MirrorChamberDirector>() == null)
+                    {
+                        PopulateMirrorChamber(mats, tuning, profile);
+                        EditorSceneManager.SaveScene(scene);
+                    }
                 }
                 buildScenes[i] = new EditorBuildSettingsScene(path, true);
             }
             EditorBuildSettings.scenes = buildScenes;
             EditorSceneManager.OpenScene($"{ScenesDir}/Marketplace.unity");
+        }
+
+        static void PopulateMirrorChamber(Materials mats, ResonanceTuningAsset tuning, VolumeProfile profile)
+        {
+            var go = new GameObject("MirrorChamberDirector");
+            var director = go.AddComponent<MirrorChamberDirector>();
+            var so = new SerializedObject(director);
+            so.FindProperty("greyboxMaterial").objectReferenceValue = mats.Greybox;
+            so.FindProperty("additiveMaterial").objectReferenceValue = mats.Additive;
+            so.FindProperty("mirrorMaterial").objectReferenceValue = mats.Mirror;
+            so.FindProperty("tuning").objectReferenceValue = tuning;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            var volumeGo = new GameObject("ResonanceVolume (Standard tier only)");
+            var volume = volumeGo.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.sharedProfile = profile;
         }
 
         static void PopulateMarketplace(Materials mats, ResonanceTuningAsset tuning, VolumeProfile profile)

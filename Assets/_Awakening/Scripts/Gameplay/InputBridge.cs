@@ -68,6 +68,8 @@ namespace Awakening.Gameplay
         public static bool InteractPressed => (K != null && K.eKey.wasPressedThisFrame) || (G != null && G.buttonSouth.wasPressedThisFrame);
         public static bool BreathHeld => (K != null && K.bKey.isPressed) || (G != null && G.rightTrigger.ReadValue() > 0.5f);
         public static bool PausePressed => (K != null && K.escapeKey.wasPressedThisFrame) || (G != null && G.startButton.wasPressedThisFrame);
+        /// <summary>Cycle focus to the next target (Mirror Chamber thoughts): Tab or D-pad right.</summary>
+        public static bool NextPressed => (K != null && K.tabKey.wasPressedThisFrame) || (G != null && G.dpad.right.wasPressedThisFrame);
 
         /// <summary>1-based dialogue choice pressed this frame, or 0.</summary>
         public static int ChoicePressed
@@ -91,6 +93,7 @@ namespace Awakening.Gameplay
         public static bool InteractPressed => Input.GetKeyDown(KeyCode.E);
         public static bool BreathHeld => Input.GetKey(KeyCode.B);
         public static bool PausePressed => Input.GetKeyDown(KeyCode.Escape);
+        public static bool NextPressed => Input.GetKeyDown(KeyCode.Tab);
         public static int ChoicePressed =>
             Input.GetKeyDown(KeyCode.Alpha1) ? 1 : Input.GetKeyDown(KeyCode.Alpha2) ? 2 :
             Input.GetKeyDown(KeyCode.Alpha3) ? 3 : Input.GetKeyDown(KeyCode.Alpha4) ? 4 : 0;

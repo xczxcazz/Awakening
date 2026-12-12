@@ -27,6 +27,8 @@ namespace Awakening.Gameplay
         public bool IsMoving { get; private set; }
         /// <summary>When false (dialogue open, cutscene), movement input is ignored.</summary>
         public bool InputEnabled { get; set; } = true;
+        /// <summary>Scene-driven slow-down, e.g. the weight of heavy thoughts in the Mirror Chamber. 1 = normal.</summary>
+        public float SpeedMultiplier { get; set; } = 1f;
 
         void Awake()
         {
@@ -48,7 +50,7 @@ namespace Awakening.Gameplay
             bool sprint = InputBridge.Sprint && input.sqrMagnitude > 0.01f;
             float yaw = cameraRig != null ? cameraRig.Yaw : 0f;
             Vector3 dir = Quaternion.Euler(0f, yaw, 0f) * new Vector3(input.x, 0f, input.y);
-            float speed = sprint ? sprintSpeed : walkSpeed;
+            float speed = (sprint ? sprintSpeed : walkSpeed) * SpeedMultiplier;
 
             _verticalVelocity = _cc.isGrounded ? -1f : _verticalVelocity + Physics.gravity.y * Time.deltaTime;
             _cc.Move((dir * speed + Vector3.up * _verticalVelocity) * Time.deltaTime);

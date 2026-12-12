@@ -66,12 +66,18 @@ namespace Awakening.Presentation
             _cam.fieldOfView = baseFov + offset * intensity + astralFovBonus * astral;
 
             // Fog: distortion pulls the world closer and greys it; clarity opens it up.
+            // A scene's AtmosphereProfile (e.g. the Mirror Chamber's night room) overrides the daylight palette.
+            var atmos = AtmosphereProfile.Current;
+            Vector2 endRange = atmos != null ? atmos.fogEndRange : fogEndRange;
+            Color distorted = atmos != null ? atmos.fogDistorted : fogDistorted;
+            Color clear = atmos != null ? atmos.fogClear : fogClear;
+            Color astralColor = atmos != null ? atmos.astralFog : astralFog;
             float r01 = system.VisualResonance01;
             float clarity = Mathf.Lerp(1f, r01, intensity);
-            RenderSettings.fogEndDistance = Mathf.Lerp(fogEndRange.x, fogEndRange.y, clarity);
+            RenderSettings.fogEndDistance = Mathf.Lerp(endRange.x, endRange.y, clarity);
             RenderSettings.fogStartDistance = RenderSettings.fogEndDistance * 0.35f;
-            var fog = Color.Lerp(fogDistorted, fogClear, clarity);
-            RenderSettings.fogColor = Color.Lerp(fog, astralFog, astral * 0.8f);
+            var fog = Color.Lerp(distorted, clear, clarity);
+            RenderSettings.fogColor = Color.Lerp(fog, astralColor, astral * 0.8f);
             _cam.backgroundColor = RenderSettings.fogColor;
 
             float grain = Mathf.Lerp(grainByBand[i], grainByBand[Mathf.Min(i + 1, grainByBand.Length - 1)], within) + d01 * 0.5f;

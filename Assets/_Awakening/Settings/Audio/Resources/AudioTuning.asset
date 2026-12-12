@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 059da2812cd84aa49ab6387a8bb8c688, type: 3}
+  m_Name: AudioTuning
+  m_EditorClassIdentifier: Awakening.Audio::Awakening.Audio.AudioTuningAsset
+  audio:
+    carrierHz: 200
+    beatHzByBand:
+    - 10
+    - 9
+    - 7.5
+    - 6
+    - 5
+    - 4.5
+    astralBeatOffsetHz: -1.5
+    beatMinHz: 3.5
+    beatMaxHz: 12
+    beatGlideSeconds: 6
+    binauralLevel: 0.05
+    isochronicLevel: 0.035
+    astralToneBoost: 0.3
+    modeCrossfadeSeconds: 0.8
+    droneLevelByBand:
+    - 0.06
+    - 0.055
+    - 0.05
+    - 0.05
+    - 0.045
+    - 0.03
+    detuneCentsByBand:
+    - 25
+    - 12
+    - 4
+    - 0
+    - 0
+    - 0
+    distortionDetuneCents: 20
+    cutoffHzByBand:
+    - 1200
+    - 3000
+    - 8000
+    - 16000
+    - 16000
+    - 16000
+    openCutoffHz: 16000
+    chordCrossfadeSeconds: 2
+    breathSwell: 0.25
+    breathInhaleFraction: 0.41
+    astralShimmerLevel: 0.35
+    astralShimmerRateHz: 0.08
+    astralMinCutoffHz: 6000
+    astralWorldDuck: 0.65
+    worldBedCutoffHz: 900
+    astralWorldCutoffHz: 260
+    worldBedLevel: 0.035
+    themeRatios:
+    - 3
+    - 4
+    - 4.5
+    - 5
+    - 6
+    themeLevel: 0.25
+    fullThemeAtRadiant: 1
+    cueLevel: 0.09
+    reactiveCueScale: 0.6
+    breathCueScale: 0.25
+    maxConcurrentCueNotes: 24
+    knotHumLevel: 0.04
+    knotHumMaxDistance: 18
+    maxKnotVoices: 4
+    knotResolveSeconds: 3
+    sceneProfiles:
+    - scene: Marketplace
+      rootHz: 110
+      worldBed: 1
+    - scene: MirrorChamber
+      rootHz: 98
+      worldBed: 0
+    - scene: HorizonSanctuary
+      rootHz: 87.31
+      worldBed: 0.4
+    - scene: BinduSingularity
+      rootHz: 130.81
+      worldBed: 0
+    - scene: AkashicRecord
+      rootHz: 116.54
+      worldBed: 0

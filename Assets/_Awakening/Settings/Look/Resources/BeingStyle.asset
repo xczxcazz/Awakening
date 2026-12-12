@@ -74,7 +74,7 @@ MonoBehaviour:
     fullWalkSpeed: 1.6
     phoneChance: 1
     phoneLeftHandChance: 0.15
-    playerHasPhone: 1
+    playerHasPhone: 0
     phoneArmRaise: 65
     phoneArmInward: 30
     phoneHeadDown: 28

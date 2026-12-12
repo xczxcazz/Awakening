@@ -52,7 +52,7 @@ namespace Awakening.Core.Beings
         /// <summary>Chance (0..1) that the phone is in the left hand instead of the right.</summary>
         public float phoneLeftHandChance = 0.15f;
         /// <summary>Whether the player's own figure holds one too.</summary>
-        public bool playerHasPhone = true;
+        public bool playerHasPhone = false; // only the NPCs carry phones (Mike, Sneezy playtest)
         /// <summary>How far the phone arm is raised forward from hanging (degrees).</summary>
         public float phoneArmRaise = 65f;
         /// <summary>How far the phone arm turns in toward the middle of the body (degrees).</summary>

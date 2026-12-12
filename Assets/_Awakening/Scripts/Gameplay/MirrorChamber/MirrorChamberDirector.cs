@@ -48,7 +48,8 @@ namespace Awakening.Gameplay.MirrorChamber
         readonly List<Renderer> _walls = new List<Renderer>();
         readonly List<Renderer> _overlays = new List<Renderer>();
         ParticleSystem _burst;
-        readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
+        MaterialPropertyBlock _blockStore; // lazy: Unity forbids creating it in a MonoBehaviour field initializer
+        MaterialPropertyBlock _block => _blockStore ??= new MaterialPropertyBlock();
         MirrorTuning _mt;
 
         // Per visit.

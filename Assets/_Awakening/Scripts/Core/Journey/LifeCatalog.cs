@@ -48,6 +48,17 @@ namespace Awakening.Core.Journey
         /// <summary>Lines on the card that opens the life, shown one after another.</summary>
         public readonly string[] Opening;
         public readonly ChapterInfo[] Chapters;
+        /// <summary>
+        /// The life's loved one is written for the Horizon Sanctuary. Only Nani (Life 1) exists so far; other lives skip the
+        /// shore between lives rather than meet the wrong person. The shore itself stays open during every life (never gated).
+        /// </summary>
+        public bool SanctuaryWritten { get; private set; }
+
+        public LifeInfo WithSanctuary()
+        {
+            SanctuaryWritten = true;
+            return this;
+        }
 
         public LifeInfo(int number, string name, string role, Chakra chakra, string capacity, string[] opening, params ChapterInfo[] chapters)
         {
@@ -78,7 +89,7 @@ namespace Awakening.Core.Journey
                     "Nani, who raised you, died last spring.",
                     "Today your route runs through the Lantern Market.",
                 },
-                new ChapterInfo("kai.market", GameScenes.Marketplace, "The Lantern Market")),
+                new ChapterInfo("kai.market", GameScenes.Marketplace, "The Lantern Market")).WithSanctuary(),
             new LifeInfo(2, "Mira", "the quiet child", Chakra.Sacral, "Self-worth",
                 new[]
                 {

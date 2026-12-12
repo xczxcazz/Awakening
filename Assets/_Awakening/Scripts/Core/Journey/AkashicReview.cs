@@ -33,6 +33,7 @@ namespace Awakening.Core.Journey
             var life = LifeCatalog.Get(s.life);
             var moments = new List<ReviewMoment>();
             if (life.Number == 1) LifeOne(record, moments);
+            else if (life.Number == 2) LifeTwo(record, moments);
             else moments.Add(new ReviewMoment("life", life.Name + "'s life", life.Name, $"{life.Name}'s life rests here, every thread of it."));
             moments.Add(Ripples(record, life));
             var ahead = ThreadAhead(s.life);
@@ -68,6 +69,19 @@ namespace Awakening.Core.Journey
                 m.Add(new ReviewMoment("nani.shore", "On the shore", "Nani's view",
                     "Kai came to the water, still out of breath from the day.",
                     "Nani walked at Kai's pace, the way they always had."));
+        }
+
+        static void LifeTwo(LifeRecord r, List<ReviewMoment> m)
+        {
+            m.Add(new ReviewMoment("mira.room", "The quiet room", "Mira's view",
+                "A drawing on the desk with a red line through it. A house that goes quiet when the front door opens.",
+                Has(r, PassageText.Flags.MirrorLight)
+                    ? "Then the mirror, and a warm light that did not ask Mira to be anything else."
+                    : "Then the mirror, and the first time Mira answered the voice back, gently."));
+            m.Add(new ReviewMoment("dov.view", "At the kitchen table", "Dov's view",
+                "A letter from the school board in his pocket. Twenty years of teaching, and a budget line ended it.",
+                "He hears his own father's voice come out of his mouth, sharp and precise, and he cannot stop it.",
+                "The voice was handed to him long before it reached Mira. It was inherited, never deserved."));
         }
 
         static ReviewMoment Ripples(LifeRecord r, LifeInfo life)

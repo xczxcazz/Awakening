@@ -17,6 +17,10 @@ namespace Awakening.Core.Journey
             public const string TeoPatient = "teo.patient";
             /// <summary>The player visited Nani on the shore during Life 1.</summary>
             public const string VisitedSanctuary = "sanctuary.visited";
+            /// <summary>Mira reached the warm light beyond the mirror (Life 2).</summary>
+            public const string MirrorLight = "mirror.light";
+            /// <summary>Mira traced a critical thought back to where it began (Life 2).</summary>
+            public const string MirrorOrigin = "mirror.origin";
         }
 
         public static string Heading(GameSave s)
@@ -26,7 +30,7 @@ namespace Awakening.Core.Journey
             {
                 case JourneyStep.LifeOpening: return $"Life {life.Number} · {life.ChakraName} · {life.Capacity}";
                 case JourneyStep.LifeClosing: return life.Name;
-                case JourneyStep.ToBeContinued: return "To be continued";
+                case JourneyStep.ToBeContinued: return "End of the demo, for now";
                 default: return "";
             }
         }
@@ -53,13 +57,26 @@ namespace Awakening.Core.Journey
                         "Somewhere in Ashvara, a new life is beginning.",
                     };
                 case JourneyStep.ToBeContinued:
+                {
+                    var next = s.life < LifeCatalog.LifeCount ? LifeCatalog.Get(s.life + 1) : null;
                     return new[]
                     {
-                        "The next life is still being written.",
-                        "Your journey is saved. When the next life is ready, Continue will take you there.",
+                        "Thank you for living " + LivedNames(s) + ".",
+                        next != null ? $"The next life, {next.Name}'s, is still being written." : "The rest of the journey is still being written.",
+                        "Your journey is saved. When the next life is ready, Continue on the title screen will take you there.",
                     };
+                }
                 default: return Array.Empty<string>();
             }
+        }
+
+        /// <summary>"Kai's life", "Kai's and Mira's lives", ...</summary>
+        static string LivedNames(GameSave s)
+        {
+            var names = new System.Collections.Generic.List<string>();
+            for (int n = 1; n <= s.life; n++) names.Add(LifeCatalog.Get(n).Name + "'s");
+            if (names.Count == 1) return names[0] + " life";
+            return string.Join(", ", names.GetRange(0, names.Count - 1)) + " and " + names[names.Count - 1] + " lives";
         }
 
         static string[] Closing(GameSave s, LifeInfo life)
@@ -92,6 +109,19 @@ namespace Awakening.Core.Journey
                     "Kai grows old in Ashvara. The mornings are slow now, and kinder than they were.",
                 };
             }
+            if (life.Number == 2)
+                return new[]
+                {
+                    s.HasFlag(Flags.MirrorLight)
+                        ? "Mira keeps the warm light from the mirror and goes back to it on hard nights."
+                        : "Mira finds the quiet places in the house, and learns to breathe in them.",
+                    "Mira keeps drawing, in secret at first, then not in secret.",
+                    s.HasFlag(Flags.MirrorOrigin)
+                        ? "When Dov's words come, Mira knows where they began, and that they were never the truth about Mira."
+                        : "Dov's words still come sometimes. Mira learns to answer them kindly, from the inside.",
+                    "At seventeen Mira leaves the quiet house with a sketchbook and a kinder inner voice.",
+                    "Mira grows old in Ashvara. The mornings are slow now, and kind.",
+                };
             return new[] { $"{life.Name} lives on in Ashvara, into a long old age." };
         }
     }

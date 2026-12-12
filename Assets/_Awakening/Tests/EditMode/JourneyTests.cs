@@ -310,3 +310,49 @@ namespace Awakening.Tests
         }
     }
 }
+
+namespace Awakening.Tests
+{
+    public class LifeTwoTests
+    {
+        [Test]
+        public void LifeTwoEndsWithAClearEndOfDemoCardNotALoop()
+        {
+            var s = new GameSave { life = 2, step = JourneyStep.Chapter };
+            var steps = new List<JourneyStep>();
+            for (int i = 0; i < 4; i++)
+            {
+                JourneyFlow.Advance(s);
+                steps.Add(s.step);
+            }
+            CollectionAssert.AreEqual(new[] { JourneyStep.LifeClosing, JourneyStep.Release, JourneyStep.Review, JourneyStep.ToBeContinued }, steps,
+                "Mira's loved one is not written yet, so the shore is skipped between lives");
+            var lines = string.Join(" ", PassageText.Lines(s));
+            StringAssert.Contains("Kai's and Mira's lives", lines);
+            StringAssert.Contains("Lena", lines);
+            Assert.AreEqual("End of the demo, for now", PassageText.Heading(s));
+        }
+
+        [Test]
+        public void LifeOneStillVisitsTheShore()
+        {
+            var s = new GameSave { life = 1, step = JourneyStep.Review };
+            JourneyFlow.Advance(s);
+            Assert.AreEqual(JourneyStep.Sanctuary, s.step);
+        }
+
+        [Test]
+        public void MirasLaterYearsAndReviewFollowTheMirror()
+        {
+            var plain = new GameSave { life = 2, step = JourneyStep.LifeClosing };
+            var lit = new GameSave { life = 2, step = JourneyStep.LifeClosing };
+            lit.SetFlag(PassageText.Flags.MirrorLight);
+            Assert.AreNotEqual(PassageText.Lines(plain)[0], PassageText.Lines(lit)[0]);
+
+            var review = new GameSave { life = 2, step = JourneyStep.Review };
+            review.records.Add(new LifeRecord { life = 2 });
+            var moments = AkashicReview.For(review);
+            Assert.IsTrue(System.Array.Exists(moments, m => m.Viewpoint == "Dov's view"));
+        }
+    }
+}

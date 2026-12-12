@@ -104,7 +104,8 @@ namespace Awakening.Core.Journey
                     Go(s, JourneyStep.Review);
                     break;
                 case JourneyStep.Review:
-                    Go(s, JourneyStep.Sanctuary);
+                    if (life.SanctuaryWritten) Go(s, JourneyStep.Sanctuary);
+                    else Go(s, NextLifePlayable(s) ? JourneyStep.Rebirth : JourneyStep.ToBeContinued);
                     break;
                 case JourneyStep.Sanctuary:
                     Go(s, NextLifePlayable(s) ? JourneyStep.Rebirth : JourneyStep.ToBeContinued);
@@ -194,7 +195,7 @@ namespace Awakening.Core.Journey
                 case JourneyStep.Review: return "Between lives · The Akashic Record";
                 case JourneyStep.Sanctuary: return "Between lives · The Horizon Sanctuary";
                 case JourneyStep.Rebirth: return "Between lives · A new life";
-                default: return "Waiting for the next life";
+                default: return "End of the demo, for now";
             }
         }
     }

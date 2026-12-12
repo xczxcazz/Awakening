@@ -1,5 +1,6 @@
 using Awakening.Core;
 using Awakening.Gameplay;
+using Awakening.Gameplay.HorizonSanctuary;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -21,6 +22,8 @@ namespace Awakening.Audio
     ///   <see cref="SetSceneProfile"/>     override the key and world bed, e.g. a quiet room turning abstract
     ///   <see cref="SetPracticeLevel"/>    0..1 from the Practice Profile, grows the personal theme
     ///   <see cref="SetBedOverride"/>      scale the world bed for a moment (0..1), e.g. while a memory plays
+    /// Horizon Sanctuary events (<see cref="SanctuaryEvents"/>) are followed directly: kept memories and the farewell
+    /// play the Release cue, and the shoreline wash hushes while a memory forms.
     /// </summary>
     [DefaultExecutionOrder(100)]
     public sealed class SoundscapeDirector : MonoBehaviour
@@ -129,7 +132,15 @@ namespace Awakening.Audio
 
             if (!SettingsStore.Current.listeningPromptSeen) gameObject.AddComponent<ListeningPrompt>();
             ScanKnots();
+
+            // Horizon Sanctuary: a kept memory and the farewell resolve like a released knot.
+            // (The SelfCompassion act each one carries already plays the Compassion bell through ActApplied.)
+            SanctuaryEvents.EchoKept += OnSanctuaryRelease;
+            SanctuaryEvents.FarewellSaid += OnSanctuaryFarewell;
         }
+
+        static void OnSanctuaryRelease(string echoId) => PlayCue(SoundCue.Release);
+        static void OnSanctuaryFarewell() => PlayCue(SoundCue.Release);
 
         T Voice<T>(string name) where T : ProceduralVoice
         {
@@ -162,7 +173,7 @@ namespace Awakening.Audio
                 breathPhase01 = BreathInput.PacingPhase01,
                 outputChannels = _outputChannels,
                 practice01 = s_practice01,
-                sceneWorldBed = profile.worldBed * s_bedOverride,
+                sceneWorldBed = profile.worldBed * s_bedOverride * (1f - _tuning.sanctuaryMemoryBedDuck * SanctuaryEvents.Forming01),
             };
             var mix = SoundscapeMixer.Mix(_tuning, prefs, input);
 
@@ -278,6 +289,8 @@ namespace Awakening.Audio
 
         void OnDestroy()
         {
+            SanctuaryEvents.EchoKept -= OnSanctuaryRelease;
+            SanctuaryEvents.FarewellSaid -= OnSanctuaryFarewell;
             AudioSettings.OnAudioConfigurationChanged -= OnAudioConfigurationChanged;
             BindEventsToNothing();
             if (Instance == this) Instance = null;

@@ -1,3 +1,4 @@
+using Awakening.Gameplay.Beings;
 using UnityEngine;
 
 namespace Awakening.Gameplay.Marketplace
@@ -142,7 +143,7 @@ namespace Awakening.Gameplay.Marketplace
             cc.center = new Vector3(0f, 1f, 0f);
             cc.height = 2f;
             cc.radius = 0.35f;
-            visual = Person(root.transform, playerMaterial, new Color(0.16f, 0.62f, 0.56f));
+            visual = BeingFactory.Toy(root.transform, 1, playerMaterial, new Color(0.16f, 0.62f, 0.56f), hat: false, isPlayer: true);
             var being = root.AddComponent<Being>();
             being.Configure("player", "You", null, 0f);
             playerKnot = MakeKnot(root.transform, "knot/player", "Your own knot", null, 1.35f);
@@ -174,7 +175,7 @@ namespace Awakening.Gameplay.Marketplace
             var root = new GameObject("Teo");
             root.transform.position = new Vector3(Mathf.Cos(a) * 15.2f, 0f, Mathf.Sin(a) * 15.2f);
             root.transform.rotation = Quaternion.LookRotation(-new Vector3(root.transform.position.x, 0f, root.transform.position.z));
-            Person(root.transform, vendorMaterial, new Color(0.64f, 0.23f, 0.16f));
+            BeingFactory.Toy(root.transform, 2, vendorMaterial, new Color(0.64f, 0.23f, 0.16f), hat: true);
             var being = root.AddComponent<Being>();
             being.Configure("teo", "Teo, fruit seller", "Holding everything in order", 0.8f);
             var col = root.AddComponent<CapsuleCollider>();
@@ -195,7 +196,7 @@ namespace Awakening.Gameplay.Marketplace
                 var p = new GameObject("Commuter_" + i);
                 p.transform.SetParent(crowd, false);
                 p.transform.position = new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
-                Person(p.transform, personMaterial, Color.HSVToRGB(Random.value, 0.35f, 0.6f));
+                BeingFactory.Toy(p.transform, 100 + i, personMaterial);
                 var being = p.AddComponent<Being>();
                 being.Configure("commuter-" + i, "Passer-by", InnerStates[i % InnerStates.Length], Random.Range(0f, 0.4f));
                 var col = p.AddComponent<CapsuleCollider>();
@@ -219,24 +220,6 @@ namespace Awakening.Gameplay.Marketplace
             var knot = go.AddComponent<Knot>();
             knot.Configure(id, title, distress);
             return knot;
-        }
-
-        Transform Person(Transform parent, Material mat, Color color)
-        {
-            var visual = new GameObject("Visual").transform;
-            visual.SetParent(parent, false);
-            visual.localPosition = Vector3.up;
-            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            Destroy(body.GetComponent<Collider>());
-            body.transform.SetParent(visual, false);
-            Paint(body, mat, color);
-            var head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            Destroy(head.GetComponent<Collider>());
-            head.transform.SetParent(visual, false);
-            head.transform.localPosition = new Vector3(0f, 0.9f, 0.15f);
-            head.transform.localScale = Vector3.one * 0.25f;
-            Paint(head, mat, new Color(0.85f, 0.65f, 0.5f));
-            return visual;
         }
 
         GameObject Box(Transform parent, Material mat, Color color, Vector3 localPos, Vector3 size)

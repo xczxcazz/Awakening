@@ -1,0 +1,19 @@
+{
+  "name": "Awakening.Audio.Editor",
+  "rootNamespace": "Awakening.Audio.EditorTools",
+  "references": [
+    "Awakening.Core",
+    "Awakening.Audio"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

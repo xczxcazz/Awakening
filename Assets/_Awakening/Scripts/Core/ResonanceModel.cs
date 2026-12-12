@@ -93,6 +93,12 @@ namespace Awakening.Core
         public event Action<ResonanceBand, ResonanceBand> BandChanged;
         /// <summary>Raised when a harm is logged, for the Akashic Record.</summary>
         public event Action<int, string> HarmLogged;
+        /// <summary>Raised after a tagged act takes effect (not when a once-only key was already used). Audio and feedback listen here.</summary>
+        public event Action<ResonanceAct> ActApplied;
+        /// <summary>Raised with the knot id when a scene objective knot is untangled.</summary>
+        public event Action<string> KnotReleased;
+        /// <summary>Raised for every scored breath cycle (Loose or Paced), including while clicked out.</summary>
+        public event Action<BreathQuality> BreathCompleted;
 
         // ------------------------------------------------------------------ continuous
 
@@ -174,6 +180,7 @@ namespace Awakening.Core
             switch (act)
             {
                 case ResonanceAct.Neutral:
+                    ActApplied?.Invoke(act);
                     return true;
                 case ResonanceAct.Patient:
                     if (!ConsumeOnce("patient:", onceKey)) return false;
@@ -209,6 +216,7 @@ namespace Awakening.Core
                     break;
             }
             UpdateBand();
+            ActApplied?.Invoke(act);
             return true;
         }
 
@@ -235,6 +243,7 @@ namespace Awakening.Core
             _agitationShare = 0f;
             KnotsUntangled++;
             UpdateBand();
+            KnotReleased?.Invoke(knotId);
             return true;
         }
 
@@ -266,6 +275,7 @@ namespace Awakening.Core
                 : error <= _t.breathLooseTolerance ? BreathQuality.Loose
                 : BreathQuality.None;
             if (q == BreathQuality.None) return q;
+            BreathCompleted?.Invoke(q);
 
             // One paced cycle resets the reactivity spiral, even while clicked out.
             if (q == BreathQuality.Paced) _spiralMultiplier = 1f;

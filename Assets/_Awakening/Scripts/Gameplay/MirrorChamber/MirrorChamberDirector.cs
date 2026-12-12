@@ -582,8 +582,7 @@ namespace Awakening.Gameplay.MirrorChamber
             if (!_room.activeSelf) return;
             float c = _session.ClearedFraction;
             bool clear = _session.Phase == MirrorPhase.Clear;
-            var gate = Resonance != null ? Resonance.MirrorDeepGate : null;
-            float opening = clear ? (gate == null ? 1f : gate.State == GateState.Open ? 1f : gate.Progress * 0.6f) : 0f;
+            float opening = clear ? MirrorApproach01() : 0f;
 
             var wall = Color.Lerp(WallColor, WallClearColor, c);
             foreach (var w in _walls) MirrorArt.Tint(w, wall, null, _block);
@@ -592,8 +591,8 @@ namespace Awakening.Gameplay.MirrorChamber
 
             _mirror.ReflectionWanted = astral < 0.5f;
             _mirror.Tint = Color.Lerp(new Color(0.62f, 0.62f, 0.75f), hue, clear ? 0.25f + Mathf.Sin(_time * 1.5f) * 0.08f : 0f);
-            _mirror.Glow = hue * (opening * (0.25f + Mathf.Sin(_time * 1.5f) * 0.06f));
-            float g = clear ? (0.2f + opening * 0.2f + Mathf.Sin(_time * 1.5f) * 0.1f) : 0f;
+            _mirror.Glow = hue * (opening * (0.45f + Mathf.Sin(_time * 1.5f) * 0.06f));
+            float g = clear ? (0.15f + opening * 0.5f + Mathf.Sin(_time * 1.5f) * 0.1f) : 0f; // brightens visibly as the mirror nears opening
             MirrorArt.Tint(_mirrorGlow, new Color(hue.r, hue.g, hue.b, g), null, _block);
             MirrorArt.Tint(_frameGlow, new Color(hue.r, hue.g, hue.b, clear ? 0.35f + Mathf.Sin(_time * 2f) * 0.12f : 0f), null, _block);
 
@@ -609,6 +608,19 @@ namespace Awakening.Gameplay.MirrorChamber
             _lamp.intensity = (Mathf.Lerp(1.6f, 2.3f, c) + _breathFill * 0.8f) * (1f - astral * 0.6f);
             _lamp.color = Color.Lerp(MirrorArt.Rgb(0xffb870), MirrorArt.Rgb(0xffe2b0), c);
             MirrorArt.Tint(_lampShade, new Color(1f, 0.85f, 0.63f, 0.75f + _breathFill * 0.2f), null, _block);
+        }
+
+        /// <summary>
+        /// 0..1 how close the mirror is to opening, for the glass glow and the prompt (never a number on screen).
+        /// Climbs over the last 25 points of Resonance below the gate, then the gate's own hold fills the rest.
+        /// </summary>
+        float MirrorApproach01()
+        {
+            var gate = Resonance != null ? Resonance.MirrorDeepGate : null;
+            if (gate == null || gate.State == GateState.Open) return 1f;
+            float r = Resonance.Model != null ? Resonance.Model.Resonance : 0f;
+            float climb = Mathf.Clamp01((r - (gate.EntryResonance - 25f)) / 25f);
+            return climb * 0.8f + gate.Progress * 0.2f;
         }
 
         void UpdateHud(float astral, bool mz, bool dialogOpen)
@@ -656,7 +668,8 @@ namespace Awakening.Gameplay.MirrorChamber
             _hud.Guide = BreathingNow ? 0.5f - 0.5f * Mathf.Cos(phase * Mathf.PI * 2f) : 0f;
             _hud.Fill = _breathFill;
             _hud.Feedback = _feedback;
-            _hud.BreathText = !BreathingNow ? "hold B" : phase < 0.5f ? "in" : "out";
+            _hud.BreathText = !BreathingNow ? "Hold B to breathe in as the ring grows"
+                : phase < 0.5f ? "Breathe in  ·  hold B" : "Breathe out  ·  let go of B";
         }
 
         void UpdateInteraction(float astral, bool mz)
@@ -691,7 +704,13 @@ namespace Awakening.Gameplay.MirrorChamber
                         UI.Prompt("E  Step through the mirror");
                         if (InputBridge.InteractPressed) _session.StepThrough(gate);
                     }
-                    else UI.Prompt("Breathe with the mirror. It opens as you settle.");
+                    else
+                    {
+                        float near = MirrorApproach01();
+                        UI.Prompt(near < 0.35f ? "Breathe with the ring. The mirror brightens as you settle."
+                            : near < 0.8f ? "The mirror is brightening. Keep breathing with the ring."
+                            : "Almost. Stay with the ring.");
+                    }
                 }
                 else if (_session.Phase == MirrorPhase.Clear) UI.Prompt("The mirror is waiting");
                 else if (!mz && heavyCount > 0 && !_session.AnyMet) UI.Prompt(_time < 8f ? "Walk to the mirror on the far wall" : null);

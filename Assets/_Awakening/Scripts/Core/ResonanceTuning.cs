@@ -92,7 +92,7 @@ namespace Awakening.Core
         // ----- Gates -----
         public float threadInspectionR = 40f;
         public float akashicR = 60f, akashicHold = 5f;
-        public float mirrorDeepR = 60f, mirrorDeepHold = 5f;
+        public float mirrorDeepR = 50f, mirrorDeepHold = 5f; // was 60: Mike's Sneezy playtest found it took too long to open
         public float binduPathR = 80f, binduPathHold = 10f;
         public float binduEntryR = 95f, binduEntryMaxD = 2f, binduEntryHold = 60f;
 

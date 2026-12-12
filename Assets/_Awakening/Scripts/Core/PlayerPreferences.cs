@@ -1,0 +1,46 @@
+using System;
+
+namespace Awakening.Core
+{
+    public enum AudioOutputMode
+    {
+        /// <summary>Binaural beats (separate tones per ear). Default.</summary>
+        Headphones,
+        /// <summary>Isochronic pulses, since binaural beats need separate ears.</summary>
+        Speakers,
+    }
+
+    public enum BreathAssistMode
+    {
+        /// <summary>Hold to inhale, release to exhale.</summary>
+        Hold,
+        /// <summary>Watch the pacing orb, press once per cycle.</summary>
+        FollowAlong,
+        /// <summary>Grants the loose-cycle gain automatically. Never require real breath holds.</summary>
+        AutoPace,
+    }
+
+    public enum QualityTier
+    {
+        Auto,
+        IntegratedGpu,
+        Standard,
+    }
+
+    /// <summary>
+    /// Player-facing settings. Project rule: the binaural/isochronic layer is ON by default, with an opt-out.
+    /// Persisted by the Unity-side settings store.
+    /// </summary>
+    [Serializable]
+    public sealed class PlayerPreferences
+    {
+        public bool binauralLayerEnabled = true;
+        public AudioOutputMode audioOutput = AudioOutputMode.Headphones;
+        /// <summary>Scales static, aberration, FOV change and dissonance, 0..1. At 0 the bindu-light still shows the band.</summary>
+        public float feedbackIntensity = 1f;
+        public float breathTargetPerMinute = 5.5f;
+        public BreathAssistMode breathAssist = BreathAssistMode.Hold;
+        public QualityTier qualityTier = QualityTier.Auto;
+        public bool showGroundingTransition = true;
+    }
+}

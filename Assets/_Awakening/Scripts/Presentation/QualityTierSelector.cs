@@ -3,13 +3,15 @@ using Awakening.Gameplay;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
 
 namespace Awakening.Presentation
 {
     /// <summary>
     /// Picks the quality level at startup. Project rule: the flat PC game must run on integrated graphics,
     /// so "Auto" starts on the Integrated GPU tier unless the device is clearly a discrete GPU.
-    /// Then watches frame time and lowers render scale if the frame rate sits under 40 fps (ported from the prototype).
+    /// Then hands frame times to <see cref="FrameRateGuard"/> (Core), which skips the load and shader warm-up after each
+    /// scene load or unpause, lowers render scale under sustained low fps and raises it again when headroom returns.
     /// Quality level names come from the project bootstrap: "Integrated GPU" (index 0) and "Standard" (index 1).
     /// </summary>
     public sealed class QualityTierSelector : MonoBehaviour
@@ -17,29 +19,31 @@ namespace Awakening.Presentation
         public const string IntegratedLevelName = "Integrated GPU";
         public const string StandardLevelName = "Standard";
 
-        [SerializeField] float lowFps = 40f;
-        [SerializeField] float sampleSeconds = 3f;
-        [SerializeField] float minRenderScale = 0.6f;
-        [SerializeField] float stepDown = 0.1f;
+        [SerializeField] FrameRateGuardTuning guardTuning = new FrameRateGuardTuning();
 
-        float _accum;
-        int _frames;
         float _originalScale = -1f;
         UniversalRenderPipelineAsset _asset;
+        FrameRateGuard _guard;
+        bool _wasPaused;
 
         void Start()
         {
             Apply(SettingsStore.Current.qualityTier);
             SettingsStore.Changed += OnSettingsChanged;
+            SceneManager.sceneLoaded += OnSceneLoaded;
         }
 
         void OnDestroy()
         {
             SettingsStore.Changed -= OnSettingsChanged;
+            SceneManager.sceneLoaded -= OnSceneLoaded;
             RestoreScale();
         }
 
         void OnSettingsChanged() => Apply(SettingsStore.Current.qualityTier);
+
+        // Additive loads also compile shaders and stream assets, so they get a fresh warm-up.
+        void OnSceneLoaded(Scene scene, LoadSceneMode mode) => _guard?.Restart();
 
         public void Apply(QualityTier tier)
         {
@@ -52,6 +56,7 @@ namespace Awakening.Presentation
             if (cam != null) cam.GetUniversalAdditionalCameraData().renderPostProcessing = !integrated;
             _asset = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
             if (_asset != null) _originalScale = _asset.renderScale;
+            _guard = _asset != null ? new FrameRateGuard(guardTuning, _originalScale, _originalScale) : null;
             Debug.Log($"[Awakening] Quality tier: {QualitySettings.names[QualitySettings.GetQualityLevel()]} on '{SystemInfo.graphicsDeviceName}' ({SystemInfo.graphicsMemorySize} MB)");
         }
 
@@ -78,18 +83,13 @@ namespace Awakening.Presentation
 
         void Update()
         {
-            if (_asset == null || WorldTime.Paused) return;
-            _accum += Time.unscaledDeltaTime;
-            _frames++;
-            if (_accum < sampleSeconds) return;
-            float fps = _frames / _accum;
-            _accum = 0f;
-            _frames = 0;
-            if (fps < lowFps && _asset.renderScale > minRenderScale + 0.001f)
-            {
-                _asset.renderScale = Mathf.Max(minRenderScale, _asset.renderScale - stepDown);
-                Debug.Log($"[Awakening] {fps:0} fps, render scale -> {_asset.renderScale:0.00}");
-            }
+            if (_asset == null || _guard == null) return;
+            if (WorldTime.Paused) { _wasPaused = true; return; }
+            if (_wasPaused) { _wasPaused = false; _guard.Restart(); }
+            var action = _guard.Tick(Time.unscaledDeltaTime);
+            if (action == FrameRateGuardAction.None) return;
+            _asset.renderScale = _guard.Scale;
+            Debug.Log($"[Awakening] {_guard.LastWindowFps:0} fps, render scale {(action == FrameRateGuardAction.StepDown ? "down" : "up")} to {_guard.Scale:0.00}");
         }
 
         void RestoreScale()

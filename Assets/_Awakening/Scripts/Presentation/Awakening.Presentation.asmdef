@@ -1,0 +1,19 @@
+{
+  "name": "Awakening.Presentation",
+  "rootNamespace": "Awakening.Presentation",
+  "references": [
+    "Awakening.Core",
+    "Awakening.Gameplay",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

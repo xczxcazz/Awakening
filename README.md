@@ -1,0 +1,89 @@
+# Awakening (Project Bindu)
+
+A contemplative 3D exploration game for PC, VR later. You live a life, click out of your body into an astral layer to see the threads between beings, and grow through compassion instead of combat. Progress is a felt state (Resonance), never a number.
+
+**Engine:** Unity 6.7 LTS (`6000.7.0f1`, released Dec 9, 2026) with the Universal Render Pipeline (URP 17.7).
+**Minimum PC:** a ~5-year-old laptop with integrated graphics, e.g. Intel Iris Xe G7 (i5-1135G7) or AMD Radeon Vega 7 (Ryzen 5 5500U), 8 GB dual-channel RAM, 1080p at 30 fps on low.
+**VR:** later (late 2027 to 2028) through OpenXR on standalone headsets. Not set up yet; nothing here blocks it.
+
+## Project rules
+
+These hold everywhere in the game and in every pull request.
+
+1. No physical violence anywhere. Harm and conflict are verbal or emotional only. No input strikes, shoves or injures any being.
+2. Never show the Resonance meter as a number. Use the bindu-light, the world's look and its sound.
+3. The binaural / isochronic ambient layer is on by default, with an opt-out in settings.
+4. The flat PC game must run on integrated graphics. Every feature is budgeted against the "Integrated GPU" quality tier first.
+
+## First-time setup (Windows or macOS)
+
+1. **Install Git LFS** before cloning, once per machine: `git lfs install`. Art, audio and models are stored in LFS (see `.gitattributes`).
+2. **Clone:** `git clone https://github.com/xczxcazz/Awakening.git`
+3. **Install Unity Hub** from [unity.com/download](https://unity.com/download) and sign in (a free Personal licence is fine to start).
+4. In Unity Hub, go to **Installs > Install Editor** and pick **Unity 6.7 LTS (6000.7.0f1)**. Add the module for your platform's build support and, if you want it, Visual Studio Community. (VS Code or Rider also work.)
+5. In Unity Hub, go to **Projects > Add > Add project from disk** and pick the cloned folder.
+6. **First open takes a while** (5 to 15 minutes). Unity downloads packages and builds the `Library/` folder, which is never committed.
+   - If Unity asks to **enable the new Input System backends and restart**, choose **Yes**.
+   - If the Package Manager reports a version mismatch on URP or another Unity package, open **Window > Package Manager**, select it, and click **Update** to the version it suggests. The manifest pins the versions current on Dec 12, 2026.
+7. On first open the **project bootstrap runs automatically** and creates the URP assets, the two quality tiers, materials and all scenes. You can re-run it any time from the menu **Awakening > Set Up Project**; it only creates what is missing.
+8. Open `Assets/_Awakening/Scenes/Marketplace.unity` and press **Play**.
+9. **Commit what Unity generated** on that first open: the `.meta` files, `Assets/_Awakening/Settings/`, `Assets/_Awakening/Scenes/`, `Assets/_Awakening/Art/Materials/`, `ProjectSettings/` and `Packages/packages-lock.json`. Never commit `Library/`, `Temp/`, `Logs/` or `UserSettings/` (already ignored).
+
+## Controls (Marketplace greybox)
+
+| Action | Keyboard and mouse | Gamepad |
+| --- | --- | --- |
+| Move | WASD | Left stick |
+| Look | Hold right mouse and drag | Right stick |
+| Click out / back in | Space | Y / Triangle |
+| Speak, look into a knot | E | A / Cross |
+| Choose a reply | 1 to 4, or click | (mouse for now) |
+| Breathe (hold in, release out) | Hold B | Right trigger |
+| Rise / sink (astral) | R / F | Right / left shoulder |
+| Sprint | Left Shift | Left stick click |
+| Pause and settings | Esc | Start |
+
+Try this: walk toward the fruit stall, get snapped at by Teo, click out, drift to him and look into the dark knot, return to your body, and answer him with what you saw. Breathing slowly with B (about 5.5 breaths a minute) while standing still settles the bindu-light.
+
+## Layout
+
+```
+Assets/_Awakening/
+  Scenes/            Marketplace, MirrorChamber, HorizonSanctuary, BinduSingularity, AkashicRecord (made by the bootstrap)
+  Scripts/
+    Core/            Awakening.Core: engine-free rules (Resonance model, gates, life review). No UnityEngine references.
+    Gameplay/        Awakening.Gameplay: ResonanceSystem, click-out, player, breath, beings, knots, threads, Marketplace
+    Audio/           Awakening.Audio: procedural binaural / isochronic layer and the Resonance drone
+    Presentation/    Awakening.Presentation: world feedback, bindu-light indicator, quality tier and render scale
+    Editor/          Awakening.Editor: project bootstrap (URP, quality, scenes)
+  Tests/EditMode/    Awakening.Tests.EditMode: Resonance rules tests
+  Settings/          URP assets, post profile, Resonance tuning asset (made by the bootstrap)
+  Art/ Audio/ Prefabs/
+tools/ResonanceTests/  Runs the Core tests outside Unity with `dotnet test`
+```
+
+Assembly dependencies flow one way: `Core <- Gameplay <- Audio, Presentation <- Editor`. Core has no engine references, so the rules can be tested and reused anywhere.
+
+## How the core systems work
+
+**Resonance** (`Core/ResonanceModel.cs`) follows the Resonance Meter spec v0.1: `R = clamp(C - D, 0, 100)`, where Coherence (C) is slow and earned and Ego Distortion (D) is fast and reactive. Compassionate choices are the big gains; stillness and paced breathing are steady but capped at C 70. Coherence never decays from idling. D decays with an 8 s half-life (4 s while breathing, 1.5x faster while clicked out). Six bands drive everything the player sees and hears, with 3 points of hysteresis. Every number lives in `ResonanceTuning`, exposed as the `ResonanceTuning` asset under `Settings/Resonance/`.
+
+**Click-out** (`Gameplay/AstralModeController.cs`) is never gated. The body sits in a meditative hold, awareness flies free, and the world runs at 0.15x (it slows, it never freezes). `WorldTime` is the only code that writes `Time.timeScale`. The meter ticks on real time.
+
+**Breath** is keyboard or controller only (mic and wearables wait for VR). Settings offer hold, tap-per-breath and auto-pace modes, so nobody has to hold their breath to play.
+
+**Audio** is synthesized at runtime, so there are no audio files to ship yet. The binaural layer plays a 200 Hz carrier with a 6 Hz offset in the other ear; on speakers it switches to isochronic pulses. The drone moves from clustered and muffled (Fractured) through an open fifth (Settled) to a just-intonation chord (Radiant).
+
+**Graphics tiers.** "Integrated GPU" (default): 0.85 render scale with bilinear upscale, no MSAA, no HDR, no post-processing, one 1024 shadow map at 25 m, per-vertex extra lights. "Standard": full scale, 2x MSAA, HDR, soft shadows, and a post volume for saturation, vignette and grain. On Auto, the game picks the tier from the GPU and drops render scale (to 0.6 at the lowest) if the frame rate stays under 40 fps.
+
+## Tests
+
+- In Unity: **Window > General > Test Runner > EditMode > Run All**.
+- Without Unity: `dotnet test tools/ResonanceTests` (needs the .NET 8 SDK). GitHub Actions runs this on every push that touches Core or the tests.
+
+## Not done yet
+
+- Real art, the bindu-light's final look (white, warm, enveloping), and UI Toolkit screens to replace the IMGUI placeholders.
+- Mirror Chamber, Horizon Sanctuary, Bindu Singularity and Akashic Record scenes are empty shells.
+- The 7-life story arc, the Akashic life-review flow and reincarnation between scenes (the rules exist in `Core/LifeReview.cs`).
+- OpenXR and a VR camera rig (late 2027 to 2028).

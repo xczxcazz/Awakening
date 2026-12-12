@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1045 &1
+EditorBuildSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Scenes:
+  - enabled: 1
+    path: Assets/_Awakening/Scenes/Marketplace.unity
+    guid: b4c4cbedb2b9d56479b8accee09cd53b
+  - enabled: 1
+    path: Assets/_Awakening/Scenes/MirrorChamber.unity
+    guid: 9c9884c6148e38a419e01d7175eef883
+  - enabled: 1
+    path: Assets/_Awakening/Scenes/HorizonSanctuary.unity
+    guid: 4323ff5e33d64f14f9f9855b0372fc8f
+  - enabled: 1
+    path: Assets/_Awakening/Scenes/BinduSingularity.unity
+    guid: 8f40698903599a64b92f3a9ab6e9607b
+  - enabled: 1
+    path: Assets/_Awakening/Scenes/AkashicRecord.unity
+    guid: 3974c099a3140fa4ab5da53284862bf6
+  m_configObjects: {}

@@ -10,7 +10,7 @@ namespace Awakening.Gameplay
     /// Uses the Input System package when its backend is active, otherwise the legacy Input Manager.
     /// Replace with an InputActionAsset (and rebinding UI) once controls settle.
     ///
-    /// Keyboard + mouse: WASD move, right-drag look, Space click out/in, E interact, 1-4 choose,
+    /// Keyboard + mouse: WASD move, right- or left-drag or arrow keys look, Space click out/in, E interact, 1-4 choose,
     /// B hold to breathe in (release to breathe out), R/F rise/sink while astral, Shift sprint, Esc pause.
     /// Gamepad: left stick move, right stick look, North (Y/Triangle) click out, South (A/Cross) interact,
     /// Right trigger breathe, shoulders rise/sink, Start pause.
@@ -46,7 +46,17 @@ namespace Awakening.Gameplay
             get
             {
                 Vector2 v = Vector2.zero;
-                if (M != null && M.rightButton.isPressed) v += M.delta.ReadValue() * 0.15f;
+                // Right or left drag, so a touchpad works too (nothing else uses the left button).
+                if (M != null && (M.rightButton.isPressed || M.leftButton.isPressed)) v += M.delta.ReadValue() * 0.15f;
+                // Arrow keys turn and tilt, for touchpads and players who prefer keys.
+                if (K != null)
+                {
+                    float keyRate = 90f * Time.unscaledDeltaTime;
+                    if (K.rightArrowKey.isPressed) v.x += keyRate;
+                    if (K.leftArrowKey.isPressed) v.x -= keyRate;
+                    if (K.upArrowKey.isPressed) v.y += keyRate * 0.6f;
+                    if (K.downArrowKey.isPressed) v.y -= keyRate * 0.6f;
+                }
                 if (G != null) v += G.rightStick.ReadValue() * 120f * Time.unscaledDeltaTime;
                 return v;
             }
@@ -84,7 +94,7 @@ namespace Awakening.Gameplay
         }
 #else
         public static Vector2 Move => Vector2.ClampMagnitude(new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical")), 1f);
-        public static Vector2 Look => Input.GetMouseButton(1) ? new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y")) * 3f : Vector2.zero;
+        public static Vector2 Look => Input.GetMouseButton(1) || Input.GetMouseButton(0) ? new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y")) * 3f : Vector2.zero;
         public static float Vertical => (Input.GetKey(KeyCode.R) ? 1f : 0f) - (Input.GetKey(KeyCode.F) ? 1f : 0f);
         public static bool Sprint => Input.GetKey(KeyCode.LeftShift);
         public static bool ClickOutPressed => Input.GetKeyDown(KeyCode.Space);

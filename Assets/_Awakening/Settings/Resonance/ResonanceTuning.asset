@@ -1,0 +1,111 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f68277bbd9f02d043948aa99e02488da, type: 3}
+  m_Name: ResonanceTuning
+  m_EditorClassIdentifier: Awakening.Gameplay::Awakening.Gameplay.ResonanceTuningAsset
+  resonance:
+    coherenceMax: 100
+    distortionCap: 60
+    maturityCap: 30
+    bandLowerBounds:
+    - 0
+    - 20
+    - 40
+    - 60
+    - 80
+    - 95
+    bandHysteresis: 3
+    gateExitMargin: 5
+    stillnessGainPerMinute:
+    - 6
+    - 4
+    - 2
+    stillnessGainAfterPerMinute: 0.5
+    stillnessCeiling: 70
+    stillnessWarmupSeconds: 5
+    stillnessNeedsBreathWithinSeconds: 20
+    stillnessDistortionPerSecond: -0.5
+    breathTargetPerMinute: 5.5
+    breathTargetMin: 4.5
+    breathTargetMax: 7
+    breathTightTolerance: 0.15
+    breathLooseTolerance: 0.3
+    pacedBreathCoherence: 1
+    pacedBreathDistortion: -3
+    looseBreathCoherence: 0.4
+    looseBreathDistortion: -1.5
+    breathCoherenceCapPerMinute: 8
+    breathMacroWindow: 10
+    breathMacroVariance: 0.02
+    breathMacroGainMultiplier: 0.5
+    patientCoherence: 4
+    patientDistortion: -10
+    informedMultiplier: 1.5
+    informedDistortion: -15
+    knotUntangledCoherence: 10
+    selfCompassionCoherence: 3
+    selfCompassionDistortion: -5
+    repairCoherence: 2
+    repairDistortionFraction: 0.5
+    reactiveCoherence: -1
+    reactiveDistortion: 12
+    aggressiveCoherence: -3
+    aggressiveDistortion: 20
+    harmCoherence: -8
+    harmDistortion: 30
+    spiralWindowSeconds: 60
+    spiralStep: 1.25
+    spiralCap: 2
+    agitationDistortionPerSecond: 0.5
+    agitationDistortionCap: 15
+    bumpDistortion: 2
+    bumpCooldownSeconds: 10
+    distortionDecayDelaySeconds: 2
+    distortionHalfLifeCalm: 8
+    distortionHalfLifeBreathing: 4
+    astralDecayMultiplier: 1.5
+    coherenceRecoveryPerMinute: 2
+    floorBase: 15
+    floorPerMaturity: 0.5
+    lifeStartBase: 35
+    reviewBaseline: 40
+    reviewDivisor: 10
+    reviewKnotBonus: 2
+    reviewRepairBonus: 1
+    maturityDeltaMin: -2
+    maturityDeltaMax: 5
+    residuePerHarm: 5
+    residueCap: 20
+    livesPerPlaythrough: 7
+    threadInspectionR: 40
+    akashicR: 60
+    akashicHold: 5
+    mirrorDeepR: 60
+    mirrorDeepHold: 5
+    binduPathR: 80
+    binduPathHold: 10
+    binduEntryR: 95
+    binduEntryMaxD: 2
+    binduEntryHold: 60
+    maxDeltaTime: 0.1
+  astral:
+    astralTimeScale: 0.15
+    transitionSeconds: 0.7
+    astralMoveSpeed: 6
+    astralVerticalSpeed: 3
+    perceptionRadiusByBand:
+    - 5
+    - 12
+    - 20
+    - 35
+    - 50
+    - 0

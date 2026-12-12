@@ -140,9 +140,6 @@ namespace Awakening.EditorTools
 
             asset.useSRPBatcher = true;
             asset.supportsCameraOpaqueTexture = false;
-            asset.supportsMainLightShadows = true;
-            asset.supportsAdditionalLightShadows = false;
-            asset.mainLightRenderingMode = LightRenderingMode.PerPixel;
 
             if (integrated)
             {
@@ -154,8 +151,6 @@ namespace Awakening.EditorTools
                 asset.supportsHDR = false;
                 asset.supportsCameraDepthTexture = false;
                 asset.mainLightShadowmapResolution = 1024;
-                asset.supportsSoftShadows = false;
-                asset.additionalLightsRenderingMode = LightRenderingMode.PerVertex;
                 asset.maxAdditionalLightsCount = 4;
                 asset.colorGradingLutSize = 16;
             }
@@ -167,13 +162,27 @@ namespace Awakening.EditorTools
                 asset.supportsHDR = true;
                 asset.supportsCameraDepthTexture = true;
                 asset.mainLightShadowmapResolution = 2048;
-                asset.supportsSoftShadows = true;
-                asset.additionalLightsRenderingMode = LightRenderingMode.PerPixel;
                 asset.maxAdditionalLightsCount = 8;
                 asset.colorGradingLutSize = 32;
             }
+            SetLightingFields(asset, integrated);
             EditorUtility.SetDirty(asset);
             return asset;
+        }
+
+        /// <summary>URP 17.7 made these setters internal, so write the serialized fields directly.</summary>
+        static void SetLightingFields(UniversalRenderPipelineAsset asset, bool integrated)
+        {
+            var so = new SerializedObject(asset);
+            so.FindProperty("m_MainLightRenderingMode").intValue = (int)LightRenderingMode.PerPixel;
+            so.FindProperty("m_MainLightShadowsSupported").boolValue = true;
+            so.FindProperty("m_AdditionalLightShadowsSupported").boolValue = false;
+            var any = so.FindProperty("m_AnyShadowsSupported");
+            if (any != null) any.boolValue = true;
+            so.FindProperty("m_SoftShadowsSupported").boolValue = !integrated;
+            so.FindProperty("m_AdditionalLightsRenderingMode").intValue =
+                (int)(integrated ? LightRenderingMode.PerVertex : LightRenderingMode.PerPixel);
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>Rewrites the quality levels to exactly two tiers. Uses SerializedObject because Unity has no public API to add levels.</summary>

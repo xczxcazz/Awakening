@@ -42,6 +42,8 @@ These hold everywhere in the game and in every pull request.
 | Rise / sink (astral) | R / F | Right / left shoulder |
 | Sprint | Left Shift | Left stick click |
 | Pause and settings | Esc | Start |
+| Visit the Horizon Sanctuary (while clicked out) | Hold H | Hold D-pad up |
+| Leave the Horizon Sanctuary | Hold Q | Hold B / Circle |
 
 Try this: walk toward the fruit stall, get snapped at by Teo, click out, drift to him and look into the dark knot, return to your body, and answer him with what you saw. Breathing slowly with B (about 5.5 breaths a minute) while standing still settles the bindu-light.
 
@@ -80,6 +82,14 @@ Assembly dependencies flow one way: `Core <- Gameplay <- Audio, Presentation <- 
 
 - In Unity: **Window > General > Test Runner > EditMode > Run All**.
 - Without Unity: `dotnet test tools/ResonanceTests` (needs the .NET 8 SDK). GitHub Actions runs this on every push that touches Core or the tests.
+
+## Horizon Sanctuary (Scene 3)
+
+Open `Assets/_Awakening/Scenes/HorizonSanctuary.unity` and press **Play**, or from any other scene click out (Space) and hold **H**. It is never gated by the meter.
+
+A calm shoreline at night under a nebula. Nani, the grandparent from Life 1, waits by the water. Walk together along the shore: Nani leads at your pace, waits if you fall behind and comes back if you wander. Four shared memories wait as warm marks on the sand. Stand with one together and it builds itself out of light, line by line (breathing with B helps it form sooner; stepping away lets it fade back slowly, never at once). Press **E** beside Nani to walk on, sit together, or say goodbye whenever you are ready; every goodbye is a good one, and Nani rises into the stars as light. A small warm light up the dunes (the Lantern, your future self) walks you back. **Hold Q at any moment** to leave with a soft fade. There is no failure, no timer and no way into the water.
+
+Rules are engine-free in `Core/Sanctuary/` (`SanctuarySession`, tuning, content) with tests in `Tests/EditMode/HorizonSanctuaryTests.cs`. Each kept memory and the farewell are SelfCompassion acts (once per life); nothing here adds Ego Distortion. The scene is built at runtime by `Gameplay/HorizonSanctuary/HorizonSanctuaryDirector.cs` and wired by **Awakening > Set Up Horizon Sanctuary** (runs by itself on first open). Budget: fog off, one moonlight with hard shadows, two per-vertex point lights, a textured sky dome and one star mesh, an unlit sea with an additive glitter path and foam, 80 motes.
 
 ## Not done yet
 

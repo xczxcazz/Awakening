@@ -89,7 +89,7 @@ MonoBehaviour:
     threadInspectionR: 40
     akashicR: 60
     akashicHold: 5
-    mirrorDeepR: 60
+    mirrorDeepR: 50
     mirrorDeepHold: 5
     binduPathR: 80
     binduPathHold: 10

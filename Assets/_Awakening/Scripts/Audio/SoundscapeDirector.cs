@@ -139,8 +139,8 @@ namespace Awakening.Audio
             SanctuaryEvents.FarewellSaid += OnSanctuaryFarewell;
         }
 
-        static void OnSanctuaryRelease(string echoId) => PlayCue(SoundCue.Release);
-        static void OnSanctuaryFarewell() => PlayCue(SoundCue.Release);
+        void OnSanctuaryRelease(string echoId) => PlayCue(SoundCue.Release);
+        void OnSanctuaryFarewell() => PlayCue(SoundCue.Release);
 
         T Voice<T>(string name) where T : ProceduralVoice
         {

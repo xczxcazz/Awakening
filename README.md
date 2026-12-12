@@ -107,6 +107,6 @@ Rules are engine-free in `Core/Sanctuary/` (`SanctuarySession`, tuning, content)
 ## Not done yet
 
 - Real art, the bindu-light's final look (white, warm, enveloping), and UI Toolkit screens to replace the IMGUI placeholders.
-- Horizon Sanctuary, Bindu Singularity and Akashic Record scenes are empty shells.
+- Bindu Singularity and Akashic Record scenes are empty shells.
 - The 7-life story arc, the Akashic life-review flow and reincarnation between scenes (the rules exist in `Core/LifeReview.cs`).
 - OpenXR and a VR camera rig (late 2027 to 2028).

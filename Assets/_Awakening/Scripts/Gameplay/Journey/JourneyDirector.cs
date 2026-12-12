@@ -33,7 +33,7 @@ namespace Awakening.Gameplay.Journey
 
         string _expectScene;
         float _autosaveT;
-        bool _leaving;
+        bool _leaving, _completeWhenClear;
 
         // ------------------------------------------------------------------ entry points
 
@@ -73,7 +73,14 @@ namespace Awakening.Gameplay.Journey
         public static void CompleteStep()
         {
             var j = Instance;
-            if (j == null || j._leaving || PassageOverlay.Covering) return;
+            if (j == null || j._leaving) return;
+            if (PassageOverlay.Covering || j._expectScene != null)
+            {
+                // Mid-transition (the scene is still fading in): finish it first, then move on.
+                j._completeWhenClear = true;
+                return;
+            }
+            j._completeWhenClear = false;
             var model = LiveModel;
             if (model != null && JourneyFlow.IsSceneStep(j.Save.step)) JourneyFlow.StoreModel(j.Save, model);
             if (JourneyFlow.IsLastChapter(j.Save)) JourneyFlow.CloseLife(j.Save, model);
@@ -177,6 +184,7 @@ namespace Awakening.Gameplay.Journey
         void Update()
         {
             if (Save == null) return;
+            if (_completeWhenClear && !PassageOverlay.Covering && _expectScene == null) CompleteStep();
             if (!WorldTime.Paused) Save.playSeconds += Time.unscaledDeltaTime;
             _autosaveT += Time.unscaledDeltaTime;
             if (_autosaveT >= AutosaveSeconds && !PassageOverlay.Covering)

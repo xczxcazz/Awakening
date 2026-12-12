@@ -259,3 +259,54 @@ namespace Awakening.Tests
         }
     }
 }
+
+namespace Awakening.Tests
+{
+    public class AkashicReviewTests
+    {
+        static GameSave Reviewed(int knots, int repaired, int unrepaired, int delta, params string[] flags)
+        {
+            var s = new GameSave { step = JourneyStep.Review };
+            var r = new LifeRecord { life = 1, knotsUntangled = knots, repairedHarms = repaired, unrepairedHarms = unrepaired, maturityDelta = delta };
+            r.flags.AddRange(flags);
+            s.records.Add(r);
+            return s;
+        }
+
+        [Test]
+        public void LifeOneReviewShowsTeosViewAndAThreadToMira()
+        {
+            var moments = AkashicReview.For(Reviewed(1, 0, 0, 2, PassageText.Flags.TeoUntangled));
+            Assert.IsTrue(System.Array.Exists(moments, m => m.Viewpoint == "Teo's view"));
+            Assert.IsTrue(System.Array.Exists(moments, m => System.Array.Exists(m.Lines, l => l.Contains("Mira"))));
+            Assert.LessOrEqual(moments.Length, 5, "a short review: a handful of spheres");
+        }
+
+        [Test]
+        public void TeosViewFollowsWhatTheCourierDid()
+        {
+            string View(params string[] flags) => string.Join(" ", System.Array.Find(AkashicReview.For(Reviewed(0, 0, 0, 0, flags)), m => m.Id == "teo.view").Lines);
+            Assert.AreNotEqual(View(), View(PassageText.Flags.TeoPatient));
+            Assert.AreNotEqual(View(PassageText.Flags.TeoPatient), View(PassageText.Flags.TeoUntangled));
+        }
+
+        [Test]
+        public void ReviewNeverShowsNumbersOrJudges()
+        {
+            foreach (var s in new[] { Reviewed(0, 0, 0, 0), Reviewed(1, 1, 2, 3, PassageText.Flags.TeoUntangled, PassageText.Flags.VisitedSanctuary), new GameSave { life = 2, step = JourneyStep.Review } })
+            foreach (var m in AkashicReview.For(s))
+            foreach (var line in m.Lines)
+            {
+                foreach (char c in line) Assert.IsFalse(char.IsDigit(c), line);
+                foreach (var word in new[] { "fail", "wrong", "bad ", "punish", "score" })
+                    StringAssert.DoesNotContain(word, line.ToLowerInvariant(), line);
+            }
+        }
+
+        [Test]
+        public void ReviewWorksWithoutARecord()
+        {
+            Assert.IsNotEmpty(AkashicReview.For(new GameSave { step = JourneyStep.Review }));
+        }
+    }
+}

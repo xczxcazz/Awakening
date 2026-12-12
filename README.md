@@ -35,6 +35,8 @@ Open `Assets/_Awakening/Scenes/Title.unity` and press **Play**. The title screen
 
 Progress saves when each step begins, every two minutes, from the pause menu (**Esc > Save and return to title**) and when the game quits. The save is one JSON file: `%USERPROFILE%\AppData\LocalLow\Awakening\Awakening\journey.json` on Windows. Delete it to start clean.
 
+**Life 1 (Kai, Root)** plays start to end: the Lantern Market and Teo, then Kai's bike at the edge of the square (ready once Teo's knot is untangled, or after a few minutes either way: a life can end with little learned). Riding home closes the day; Kai's later years follow Teo's outcome, then a calm release into light, the **Akashic review** (memory spheres, including Teo's view of the morning; A / D or Tab to choose, E or click to look; nothing is scored), the **Horizon Sanctuary** with Nani (hold Q or walk to the Lantern to go on), and **Life 2 (Mira, Sacral)** opens in the Mirror Chamber. Life 2 has no ending yet, and Lives 3 to 7 are not written, so the journey waits there.
+
 The flow rules are engine-free in `Core/Journey/` (`JourneyFlow`, `LifeCatalog`, `PassageText`, the save format and a Resonance snapshot) with tests in `Tests/EditMode/JourneyTests.cs`. `Gameplay/Journey/JourneyDirector` runs them; scenes report progress with `JourneyDirector.SetFlag` and `JourneyDirector.CompleteStep`, which do nothing when no journey is running.
 
 ## Build for Windows (play without Unity)
@@ -124,5 +126,5 @@ Rules are engine-free in `Core/Sanctuary/` (`SanctuarySession`, tuning, content)
 
 - Real art, the bindu-light's final look (white, warm, enveloping), and UI Toolkit screens to replace the IMGUI placeholders.
 - Horizon Sanctuary, Bindu Singularity and Akashic Record scenes are empty shells.
-- The 7-life story arc, the Akashic life-review flow and reincarnation between scenes (the rules exist in `Core/LifeReview.cs`).
+- Life 2's ending and Lives 3 to 7 (the journey flow, review and rebirth already run between lives). Sound in the title and Akashic review scenes.
 - OpenXR and a VR camera rig (late 2027 to 2028).

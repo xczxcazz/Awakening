@@ -26,6 +26,12 @@ namespace Awakening.Gameplay.HorizonSanctuary
         static SanctuaryMemory s_memory;
         static ResonanceModel s_memoryOwner;
 
+        /// <summary>
+        /// Lets the game flow take over leaving the shore (between lives the shore leads on to the next life, not back).
+        /// Return true when handled. Set by the journey; null when a scene runs on its own.
+        /// </summary>
+        public static Func<bool> LeaveOverride;
+
         /// <summary>Scene to return to when leaving the shore.</summary>
         public static string ReturnScene { get; private set; } = DefaultReturnScene;
         public static bool IsTravelling => SanctuaryFader.Busy;
@@ -55,6 +61,7 @@ namespace Awakening.Gameplay.HorizonSanctuary
         public static void Leave(float fadeSeconds = 2.5f, string line = null)
         {
             if (IsTravelling) return;
+            if (LeaveOverride != null && LeaveOverride()) return;
             string target = ReturnScene;
             if (string.IsNullOrEmpty(target) || target == SceneName || !Application.CanStreamedLevelBeLoaded(target)) target = DefaultReturnScene;
             Travel(target, fadeSeconds, line);
@@ -76,6 +83,7 @@ namespace Awakening.Gameplay.HorizonSanctuary
             s_carried = null;
             s_memory = null;
             s_memoryOwner = null;
+            LeaveOverride = null;
             ReturnScene = DefaultReturnScene;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneLoaded += OnSceneLoaded;

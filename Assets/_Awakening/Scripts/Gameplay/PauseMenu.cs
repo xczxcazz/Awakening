@@ -14,7 +14,8 @@ namespace Awakening.Gameplay
 
         void Update()
         {
-            if (InputBridge.PausePressed)
+            // Passages between scenes are not pausable; they wait for the player anyway.
+            if (InputBridge.PausePressed && !Journey.PassageOverlay.Covering)
             {
                 bool paused = !WorldTime.Paused;
                 WorldTime.SetPaused(paused);

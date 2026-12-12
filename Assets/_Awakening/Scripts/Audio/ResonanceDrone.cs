@@ -1,94 +1,112 @@
 using Awakening.Core;
-using Awakening.Gameplay;
-using UnityEngine;
 
 namespace Awakening.Audio
 {
     /// <summary>
-    /// Harmonic bed that follows the Resonance band (spec: Audio-visual mapping). Consonant when clear,
-    /// beating and dull when distorted. Two chord banks crossfade over 2 s on band change.
-    ///   Fractured: minor 2nd + tritone cluster, +-25 cents, low-pass 1.2 kHz
-    ///   Clouded:   minor triad, +-12 cents, low-pass 3 kHz
-    ///   Settled:   open fifth, +-4 cents, low-pass 8 kHz
-    ///   Clear:     major / sus, in tune, full bandwidth
-    ///   Luminous:  harmonic-series overtones
-    ///   Radiant:   single just-intonation chord, quiet
-    /// Ego Distortion adds up to 20 cents of detune on top (smoothed over 2 s).
+    /// The harmonic bed. Its consonance is one of the Resonance meter's aesthetic indicators (never a number):
+    /// a semitone cluster when Fractured, a close minor triad when Clouded, an open fifth when Settled,
+    /// an open major chord when Clear, the harmonic series when Luminous and one just-intonation chord at Radiant
+    /// (voicings and the roughness test live in <see cref="Harmony"/>).
+    ///
+    /// Ego Distortion detunes the ears against each other (heard as beating) and closes a low-pass.
+    /// Click-out opens the filter and adds a slow stereo shimmer two octaves up. Paced breathing swells the bed.
+    /// The personal theme (pentatonic voices above the root) fades in with practice.
+    ///
+    /// CPU: at most 2 x 7 chord voices during a 2 s crossfade, plus 2 shimmer and 5 theme voices, all table sines.
     /// </summary>
     public sealed class ResonanceDrone : ProceduralVoice
     {
-        [SerializeField] float rootHz = 110f;
-        [SerializeField, Range(0f, 0.2f)] float level = 0.06f;
-
-        static readonly float[][] Chords =
-        {
-            new[] { 1f, 16f / 15f, 45f / 32f },               // Fractured
-            new[] { 1f, 6f / 5f, 3f / 2f },                   // Clouded
-            new[] { 1f, 3f / 2f, 2f },                        // Settled
-            new[] { 1f, 5f / 4f, 3f / 2f, 2f },               // Clear
-            new[] { 1f, 2f, 3f, 4f, 5f, 6f },                 // Luminous
-            new[] { 1f, 5f / 4f, 3f / 2f, 2f },               // Radiant (just intonation)
-        };
-        static readonly float[] DetuneCents = { 25f, 12f, 4f, 0f, 0f, 0f };
-        static readonly float[] CutoffHz = { 1200f, 3000f, 8000f, 16000f, 16000f, 16000f };
-        static readonly float[] BandLevel = { 1f, 0.9f, 0.8f, 0.8f, 0.7f, 0.45f };
-
         // Main thread -> audio thread.
-        volatile int _band = 2, _prevBand = 2;
-        float _targetDetune, _targetCutoff = 8000f, _targetGain;
-        volatile bool _bandChanged;
+        internal int targetChord = (int)ResonanceBand.Settled;
+        internal float targetGain, targetDetuneCents, targetCutoffHz = 8000f, targetShimmer, targetThemeVoices, targetRootHz = 110f;
+        internal float chordCrossfadeSeconds = 2f, themeLevel = 0.25f, shimmerRateHz = 0.08f;
+        internal float[] themeRatios = { 3f, 4f, 4.5f, 5f, 6f };
 
-        // Audio thread state.
-        readonly double[] _phA = new double[12], _phB = new double[12];
-        float _fade = 1f, _detune, _cutoff = 8000f, _gain, _lpL, _lpR;
+        const int Max = Harmony.MaxChordVoices;
+        const int ThemeMax = 8;
 
-        void Update()
-        {
-            var system = ResonanceSystem.Instance;
-            if (system == null) return;
-            int band = (int)system.Model.Band;
-            if (band != _band)
-            {
-                _prevBand = _band;
-                _band = band;
-                _bandChanged = true;
-            }
-            float intensity = SettingsStore.Current.feedbackIntensity;
-            _targetDetune = (DetuneCents[band] + system.AudioDistortion01 * 20f) * intensity;
-            _targetCutoff = Mathf.Lerp(16000f, CutoffHz[band], intensity);
-            _targetGain = WorldTime.Paused ? 0f : level * BandLevel[band];
-        }
+        // Audio thread.
+        readonly double[] _curL = new double[Max], _curR = new double[Max], _prevL = new double[Max], _prevR = new double[Max];
+        readonly double[] _theme = new double[ThemeMax];
+        double _shimA, _shimB, _shimLfo;
+        int _chord = (int)ResonanceBand.Settled, _prevChord = (int)ResonanceBand.Settled;
+        float _fade = 1f, _gain, _detune, _cutoff = 8000f, _shimmer, _themeVoices, _root = 110f, _lpL, _lpR;
 
         void OnAudioFilterRead(float[] data, int channels)
         {
             double sr = SampleRate;
-            float k = 1f / (0.5f * SampleRate);
-            float fadeStep = 1f / (2f * SampleRate);
-            if (_bandChanged)
+            float kSlow = Glide(0.5, sr), kRoot = Glide(3.0, sr), kTheme = Glide(4.0, sr);
+            float fadeStep = (float)(1.0 / (System.Math.Max(0.05, chordCrossfadeSeconds) * sr));
+            float tGain = targetGain, tDetune = targetDetuneCents, tCutoff = targetCutoffHz, tShim = targetShimmer;
+            float tTheme = targetThemeVoices, tRoot = targetRootHz;
+            var themes = themeRatios;
+            int themeCount = System.Math.Min(themes.Length, ThemeMax);
+
+            // Start a crossfade only once the last one finished, so a fast band change never cuts a chord off.
+            int wanted = targetChord;
+            if (wanted != _chord && _fade >= 1f)
             {
-                _bandChanged = false;
+                _prevChord = _chord;
+                _chord = wanted;
+                System.Array.Copy(_curL, _prevL, Max);
+                System.Array.Copy(_curR, _prevR, Max);
                 _fade = 0f;
-                System.Array.Copy(_phA, _phB, _phA.Length);
             }
-            var cur = Chords[_band];
-            var prev = Chords[_prevBand];
+            // Cutoff glides slowly, so the filter coefficient is computed once per buffer (~20 ms).
+            float k = LowPass(_cutoff, sr);
+            var cur = Harmony.ChordFor((ResonanceBand)_chord);
+            var prev = Harmony.ChordFor((ResonanceBand)_prevChord);
 
             for (int i = 0; i < data.Length; i += channels)
             {
-                _detune = Smooth(_detune, _targetDetune, k);
-                _cutoff = Smooth(_cutoff, _targetCutoff, k);
-                _gain = Smooth(_gain, _targetGain, k);
-                _fade = System.Math.Min(1f, _fade + fadeStep);
+                _gain += (tGain - _gain) * kSlow;
+                _detune += (tDetune - _detune) * kSlow;
+                _cutoff += (tCutoff - _cutoff) * kSlow;
+                _shimmer += (tShim - _shimmer) * kSlow;
+                _themeVoices += (tTheme - _themeVoices) * kTheme;
+                _root += (tRoot - _root) * kRoot;
+                if (_fade < 1f) _fade = System.Math.Min(1f, _fade + fadeStep);
 
-                float spread = (float)System.Math.Pow(2.0, _detune / 1200.0);
+                if (_gain < 1e-5f && tGain <= 0f) continue; // silent: leave the buffer as it is
+
+                // Detune: left ear flat, right ear sharp, by half the spread each.
+                double spread = 1.0 + _detune * 0.000289; // ~2^(cents/2400) for small cents
                 float l = 0f, r = 0f;
-                Bank(cur, _phA, spread, sr, _fade, ref l, ref r);
-                if (_fade < 1f) Bank(prev, _phB, spread, sr, 1f - _fade, ref l, ref r);
+                Bank(cur, _curL, _curR, spread, sr, _fade, ref l, ref r);
+                if (_fade < 1f) Bank(prev, _prevL, _prevR, spread, sr, 1f - _fade, ref l, ref r);
 
-                // One-pole low-pass per channel.
-                float a = 1f - (float)System.Math.Exp(-2.0 * System.Math.PI * _cutoff / sr);
-                _lpL += (l - _lpL) * a;
-                _lpR += (r - _lpR) * a;
+                // Personal theme: pentatonic voices fade in one by one, alternating sides.
+                if (_themeVoices > 0.001f)
+                {
+                    for (int v = 0; v < themeCount; v++)
+                    {
+                        float w = _themeVoices - v;
+                        if (w <= 0f) break;
+                        if (w > 1f) w = 1f;
+                        double f = _root * themes[v];
+                        float s = FastSine.Cycles(_theme[v]) * w * themeLevel / themeCount;
+                        _theme[v] = FastSine.Advance(_theme[v], f, sr);
+                        float side = (v & 1) == 0 ? 0.35f : -0.35f;
+                        l += s * (1f - side);
+                        r += s * (1f + side);
+                    }
+                }
+
+                // Astral shimmer: two partials high up, slowly drifting across the stereo field.
+                if (_shimmer > 0.001f)
+                {
+                    float a = FastSine.Cycles(_shimA), b = FastSine.Cycles(_shimB);
+                    float pan = FastSine.Cycles(_shimLfo);
+                    _shimA = FastSine.Advance(_shimA, _root * 4.0, sr);
+                    _shimB = FastSine.Advance(_shimB, _root * 6.0, sr);
+                    _shimLfo = FastSine.Advance(_shimLfo, shimmerRateHz, sr);
+                    float s = (a * 0.6f + b * 0.4f) * _shimmer * 0.5f;
+                    l += s * (1f + pan * 0.6f);
+                    r += s * (1f - pan * 0.6f);
+                }
+
+                _lpL += (l - _lpL) * k;
+                _lpR += (r - _lpR) * k;
 
                 if (channels >= 2)
                 {
@@ -102,21 +120,18 @@ namespace Awakening.Audio
             }
         }
 
-        void Bank(float[] ratios, double[] ph, float spread, double sr, float weight, ref float l, ref float r)
+        void Bank(float[] ratios, double[] phL, double[] phR, double spread, double sr, float weight, ref float l, ref float r)
         {
             if (weight <= 0f) return;
-            float norm = weight / ratios.Length;
-            for (int v = 0; v < ratios.Length; v++)
+            int n = System.Math.Min(ratios.Length, Max);
+            float norm = weight / n;
+            for (int v = 0; v < n; v++)
             {
-                double f = rootHz * ratios[v];
-                // Left slightly flat, right slightly sharp: detune is heard as beating.
-                int li = v * 2, ri = v * 2 + 1;
-                l += (float)System.Math.Sin(ph[li]) * norm;
-                r += (float)System.Math.Sin(ph[ri]) * norm;
-                ph[li] += 2.0 * System.Math.PI * f / spread / sr;
-                ph[ri] += 2.0 * System.Math.PI * f * spread / sr;
-                if (ph[li] > 2.0 * System.Math.PI) ph[li] -= 2.0 * System.Math.PI;
-                if (ph[ri] > 2.0 * System.Math.PI) ph[ri] -= 2.0 * System.Math.PI;
+                double f = _root * ratios[v];
+                l += FastSine.Cycles(phL[v]) * norm;
+                r += FastSine.Cycles(phR[v]) * norm;
+                phL[v] = FastSine.Advance(phL[v], f / spread, sr);
+                phR[v] = FastSine.Advance(phR[v], f * spread, sr);
             }
         }
     }

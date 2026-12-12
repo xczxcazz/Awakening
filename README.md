@@ -53,7 +53,7 @@ Assets/_Awakening/
   Scripts/
     Core/            Awakening.Core: engine-free rules (Resonance model, gates, life review). No UnityEngine references.
     Gameplay/        Awakening.Gameplay: ResonanceSystem, click-out, player, breath, beings, knots, threads, Marketplace
-    Audio/           Awakening.Audio: procedural binaural / isochronic layer and the Resonance drone
+    Audio/           Awakening.Audio: the adaptive soundscape (tone layer, harmonic bed, world bed, cues, knot hums)
     Presentation/    Awakening.Presentation: world feedback, bindu-light indicator, quality tier and render scale
     Editor/          Awakening.Editor: project bootstrap (URP, quality, scenes)
   Tests/EditMode/    Awakening.Tests.EditMode: Resonance rules tests
@@ -72,7 +72,12 @@ Assembly dependencies flow one way: `Core <- Gameplay <- Audio, Presentation <- 
 
 **Breath** is keyboard or controller only (mic and wearables wait for VR). Settings offer hold, tap-per-breath and auto-pace modes, so nobody has to hold their breath to play.
 
-**Audio** is synthesized at runtime, so there are no audio files to ship yet. The binaural layer plays a 200 Hz carrier with a 6 Hz offset in the other ear; on speakers it switches to isochronic pulses. The drone moves from clustered and muffled (Fractured) through an open fifth (Settled) to a just-intonation chord (Radiant).
+**Audio** (`Audio/SoundscapeDirector.cs`, rules in `Core/Soundscape.cs`) is synthesized at runtime, so there are no audio files to ship yet. It installs itself in any scene with a `ResonanceSystem` and is one of the meter's aesthetic indicators:
+- **Tone layer**, on by default with an opt-out in the pause menu. Headphones: 200 Hz in the left ear, 200 Hz plus the beat in the right. Speakers or a mono device: isochronic pulses at the beat instead. The beat starts around 10 Hz when the player is unsettled and settles toward 4.5 Hz as Resonance rises (6 Hz at Clear, like the browser prototype); click-out drifts it 1.5 Hz deeper. A one-time card on first launch asks "headphones or speakers".
+- **Harmonic bed**: a semitone cluster when Fractured, a minor triad when Clouded, an open fifth when Settled, an open major chord when Clear, the harmonic series when Luminous and one just-intonation chord at Radiant. Ego Distortion detunes and muffles it. Paced breathing swells it with the breath. A personal theme fades in with practice (hook ready for the Practice Profile).
+- **Click-out**: the bed opens up and gains a slow stereo shimmer, the world bed (Marketplace crowd) ducks and darkens, and knots hum where you can perceive them, resolving to a fifth when untangled.
+- **Cues** play on their own from `ResonanceModel` events (compassion, reactive words, knot released, paced breath, band changes) and from click-out. Scenes can add more with `SoundscapeDirector.PlayCue`.
+- Every number lives in `Core/AudioTuning.cs`, exposed as `Settings/Audio/Resources/AudioTuning.asset` (made by **Awakening > Set Up Audio**, which also runs on first open).
 
 **Graphics tiers.** "Integrated GPU" (default): 0.85 render scale with bilinear upscale, no MSAA, no HDR, no post-processing, one 1024 shadow map at 25 m, per-vertex extra lights. "Standard": full scale, 2x MSAA, HDR, soft shadows, and a post volume for saturation, vignette and grain. On Auto, the game picks the tier from the GPU and drops render scale (to 0.6 at the lowest) if the frame rate stays under 40 fps.
 

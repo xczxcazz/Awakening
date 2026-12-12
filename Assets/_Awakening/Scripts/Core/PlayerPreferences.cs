@@ -36,6 +36,12 @@ namespace Awakening.Core
     {
         public bool binauralLayerEnabled = true;
         public AudioOutputMode audioOutput = AudioOutputMode.Headphones;
+        /// <summary>Volume of the binaural / isochronic tone layer, 0..1.</summary>
+        public float toneLayerVolume = 1f;
+        /// <summary>Volume of the harmonic bed, world ambience and cues, 0..1.</summary>
+        public float soundscapeVolume = 1f;
+        /// <summary>Set once the player has answered the first-launch "headphones or speakers" card.</summary>
+        public bool listeningPromptSeen;
         /// <summary>Scales static, aberration, FOV change and dissonance, 0..1. At 0 the bindu-light still shows the band.</summary>
         public float feedbackIntensity = 1f;
         public float breathTargetPerMinute = 5.5f;

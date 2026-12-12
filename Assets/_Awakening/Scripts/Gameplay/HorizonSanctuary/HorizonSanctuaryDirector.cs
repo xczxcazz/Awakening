@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Awakening.Core;
 using Awakening.Core.Sanctuary;
+using Awakening.Gameplay.Beings;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -372,13 +373,7 @@ namespace Awakening.Gameplay.HorizonSanctuary
             cc.center = new Vector3(0f, 1f, 0f);
             cc.height = 2f;
             cc.radius = 0.35f;
-            var visual = new GameObject("Visual").transform;
-            visual.SetParent(root.transform, false);
-            visual.localPosition = Vector3.up;
-            var lit = SanctuaryArt.OrLit(sandMaterial);
-            SanctuaryArt.Primitive(PrimitiveType.Capsule, visual, lit, new Color(0.16f, 0.62f, 0.56f), Vector3.zero, Vector3.one)
-                .GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.On;
-            SanctuaryArt.Primitive(PrimitiveType.Sphere, visual, lit, new Color(0.85f, 0.65f, 0.5f), new Vector3(0f, 0.9f, 0.15f), Vector3.one * 0.25f);
+            BeingFactory.Toy(root.transform, 1, SanctuaryArt.OrLit(sandMaterial), new Color(0.16f, 0.62f, 0.56f), hat: false, isPlayer: true);
             root.AddComponent<Being>().Configure("player", "You", null, 0f);
             _motor = root.AddComponent<PlayerMotor>();
             _player = root.transform;

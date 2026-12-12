@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Awakening.Core;
 using Awakening.Core.Mirror;
+using Awakening.Gameplay.Beings;
 using UnityEngine;
 
 namespace Awakening.Gameplay.MirrorChamber
@@ -295,26 +296,7 @@ namespace Awakening.Gameplay.MirrorChamber
             cc.center = new Vector3(0f, 1f, 0f);
             cc.height = 2f;
             cc.radius = 0.3f;
-            _visual = new GameObject("Visual").transform;
-            _visual.SetParent(root.transform, false);
-            _visual.localPosition = Vector3.up;
-            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            Object.Destroy(body.GetComponent<Collider>());
-            body.transform.SetParent(_visual, false);
-            body.transform.localScale = new Vector3(0.68f, 0.9f, 0.68f);
-            Paint(body, MirrorArt.Rgb(0x2a9d8f));
-            var head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            Object.Destroy(head.GetComponent<Collider>());
-            head.transform.SetParent(_visual, false);
-            head.transform.localPosition = new Vector3(0f, 0.95f, 0f);
-            head.transform.localScale = Vector3.one * 0.46f;
-            Paint(head, MirrorArt.Rgb(0xd9a57c));
-            var nose = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Object.Destroy(nose.GetComponent<Collider>());
-            nose.transform.SetParent(_visual, false);
-            nose.transform.localPosition = new Vector3(0f, 0.93f, 0.21f);
-            nose.transform.localScale = new Vector3(0.16f, 0.08f, 0.08f);
-            Paint(nose, MirrorArt.Rgb(0x4a3020));
+            _visual = BeingFactory.Toy(root.transform, 1, greyboxMaterial, MirrorArt.Rgb(0x2a9d8f), hat: false, isPlayer: true);
             var being = root.AddComponent<Being>();
             being.Configure("player", "You", null, 0f);
             _motor = root.AddComponent<PlayerMotor>();

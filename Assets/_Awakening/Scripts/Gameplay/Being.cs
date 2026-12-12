@@ -21,7 +21,11 @@ namespace Awakening.Gameplay
         public string Id => string.IsNullOrEmpty(id) ? name : id;
         public string DisplayName => string.IsNullOrEmpty(displayName) ? name : displayName;
         public string InnerState => innerState;
-        public Vector3 ThreadAnchor => transform.position + Vector3.up * threadAnchorHeight;
+        public Vector3 ThreadAnchor => _anchor != null ? _anchor.position : transform.position + Vector3.up * threadAnchorHeight;
+        Transform _anchor;
+
+        /// <summary>Attach the golden thread to a moving point, e.g. the being's light form while clicked out.</summary>
+        public void SetAnchor(Transform anchor) => _anchor = anchor;
         /// <summary>0 = gold and free, 1 = fully knotted. Threads darken with tension.</summary>
         public float Tension { get; set; }
 

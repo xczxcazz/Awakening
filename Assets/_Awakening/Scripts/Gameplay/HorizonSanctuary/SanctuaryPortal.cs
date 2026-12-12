@@ -92,6 +92,18 @@ namespace Awakening.Gameplay.HorizonSanctuary
             }
             s_carried = null;
 
+            InstallInvitation(scene);
+        }
+
+        /// <summary>
+        /// sceneLoaded does not fire for the scene that is already open when Play starts (Fast Enter Play Mode skips
+        /// the scene reload), so the first scene gets its invitation here.
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void InstallForFirstScene() => InstallInvitation(SceneManager.GetActiveScene());
+
+        static void InstallInvitation(Scene scene)
+        {
             if (scene.name != SceneName && ResonanceSystem.Instance != null && UnityEngine.Object.FindFirstObjectByType<SanctuaryInvitation>() == null)
                 new GameObject("SanctuaryInvitation", typeof(SanctuaryInvitation));
         }

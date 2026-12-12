@@ -373,7 +373,7 @@ namespace Awakening.Gameplay.HorizonSanctuary
             cc.center = new Vector3(0f, 1f, 0f);
             cc.height = 2f;
             cc.radius = 0.35f;
-            BeingFactory.Toy(root.transform, 1, SanctuaryArt.OrLit(sandMaterial), new Color(0.16f, 0.62f, 0.56f), hat: false, isPlayer: true);
+            BeingFactory.Toy(root.transform, 1, SanctuaryArt.OrLit(sandMaterial), new Color(0.16f, 0.62f, 0.56f), hat: false, isPlayer: true, phone: false);
             root.AddComponent<Being>().Configure("player", "You", null, 0f);
             _motor = root.AddComponent<PlayerMotor>();
             _player = root.transform;

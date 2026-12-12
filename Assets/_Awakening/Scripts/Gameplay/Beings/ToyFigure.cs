@@ -22,7 +22,9 @@ namespace Awakening.Gameplay.Beings
         public Color BodyColour { get; private set; }
 
         Transform _bob, _headPivot, _armL, _armR, _legL, _legR;
-        Transform _body, _head, _eyeL, _eyeR, _cheekL, _cheekR, _hat, _bobble, _scarf;
+        Transform _body, _head, _eyeL, _eyeR, _cheekL, _cheekR, _hat, _bobble, _scarf, _phone;
+        bool _phoneLeft;
+        bool? _phoneOverride;
         Renderer[] _paintable;
         Material _material;
         int _seed, _revision = -1;
@@ -37,13 +39,14 @@ namespace Awakening.Gameplay.Beings
         BeingStyleAsset Style => BeingStyleAsset.Current;
 
         /// <summary>Builds the figure under <paramref name="root"/> (which faces +z). Call once.</summary>
-        public static ToyFigure Build(Transform root, int seed, Material fallbackMaterial, Color? bodyColour = null, bool? hat = null, bool isPlayer = false)
+        public static ToyFigure Build(Transform root, int seed, Material fallbackMaterial, Color? bodyColour = null, bool? hat = null, bool isPlayer = false, bool? phone = null)
         {
             var fig = root.gameObject.AddComponent<ToyFigure>();
             fig._seed = seed;
             fig._bodyOverride = bodyColour;
             fig._hatOverride = hat;
             fig._isPlayer = isPlayer;
+            fig._phoneOverride = phone;
             var style = BeingStyleAsset.Current;
             fig._material = style.toyMaterial != null ? style.toyMaterial : MirrorChamber.MirrorArt.OrOpaque(fallbackMaterial);
             fig.Construct();
@@ -84,6 +87,15 @@ namespace Awakening.Gameplay.Beings
                 if (BeingLook.Pick(_seed, 5, 2) == 0) _bobble = Part(PrimitiveType.Sphere, "Bobble", _headPivot, false);
             }
             if (scarf) _scarf = Part(PrimitiveType.Cylinder, "Scarf", _bob, false);
+            bool phone = _phoneOverride ?? (_isPlayer ? s.look.playerHasPhone : BeingLook.HasPhone(_seed, s.look));
+            if (phone)
+            {
+                // A plain flat rectangle with a faintly lit face; held, tilted toward the eyes.
+                _phoneLeft = BeingLook.PhoneInLeftHand(_seed, s.look);
+                _phone = Node("Phone", _bob);
+                Part(PrimitiveType.Cube, "PhoneCase", _phone, false);
+                Part(PrimitiveType.Cube, "PhoneScreen", _phone, false);
+            }
 
             _paintable = Fold.GetComponentsInChildren<Renderer>(true);
             _lastPos = transform.position;
@@ -134,6 +146,8 @@ namespace Awakening.Gameplay.Beings
                     "Hat" => hat,
                     "Bobble" => Color.Lerp(hat, Color.white, 0.6f),
                     "Scarf" => Pick(s.accentColours, 7, accent),
+                    "PhoneCase" => s.phoneColour,
+                    "PhoneScreen" => s.phoneScreenColour,
                     _ => BodyColour,
                 };
                 c.a = 1f;
@@ -184,7 +198,8 @@ namespace Awakening.Gameplay.Beings
             float neck = bottom + t.bodyHeight - 0.06f;
             float hs = t.headSize, hr = hs * 0.5f;
             _headPivot.localPosition = new Vector3(0f, neck - heart, 0f);
-            _headPivot.localRotation = Quaternion.Euler(0f, 0f, pose.HeadTilt);
+            float gaze = _phone != null ? BeingLook.PhoneGaze(Time.time, _phase, t) : 0f;
+            _headPivot.localRotation = Quaternion.Euler(t.phoneHeadDown * gaze, 0f, pose.HeadTilt * (1f - 0.7f * gaze));
             float hc = hr * 0.7f;
             _head.localPosition = new Vector3(0f, hc, 0f);
             _head.localScale = Vector3.one * hs;
@@ -203,8 +218,22 @@ namespace Awakening.Gameplay.Beings
 
             float shoulder = bottom + t.bodyHeight * 0.72f;
             float sx = w * 0.5f + th * 0.2f;
-            Limb(_armL, new Vector3(-sx, shoulder - heart, 0f), Quaternion.Euler(pose.ArmSwing, 0f, -14f), t.armLength, th);
-            Limb(_armR, new Vector3(sx, shoulder - heart, 0f), Quaternion.Euler(-pose.ArmSwing, 0f, 14f), t.armLength, th);
+            var armL = Quaternion.Euler(pose.ArmSwing, 0f, -14f);
+            var armR = Quaternion.Euler(-pose.ArmSwing, 0f, 14f);
+            if (_phone != null)
+            {
+                // The phone arm is raised forward and turned in, so the phone sits in front of the chest; it does not swing.
+                var hold = Quaternion.Euler(-t.phoneArmRaise, 0f, (_phoneLeft ? 1f : -1f) * t.phoneArmInward);
+                if (_phoneLeft) armL = hold; else armR = hold;
+                var pivot = new Vector3(_phoneLeft ? -sx : sx, shoulder - heart, 0f);
+                var tip = pivot + hold * new Vector3(0f, -t.armLength, 0f);
+                _phone.localPosition = tip + new Vector3(0f, t.phoneThickness, 0.02f);
+                _phone.localRotation = Quaternion.Euler(-t.phoneTilt, 0f, 0f);
+                Place(_phone.GetChild(0), Vector3.zero, new Vector3(t.phoneWidth, t.phoneThickness, t.phoneLength));
+                Place(_phone.GetChild(1), new Vector3(0f, t.phoneThickness * 0.55f, 0f), new Vector3(t.phoneWidth * 0.86f, t.phoneThickness * 0.2f, t.phoneLength * 0.88f));
+            }
+            Limb(_armL, new Vector3(-sx, shoulder - heart, 0f), armL, t.armLength, th);
+            Limb(_armR, new Vector3(sx, shoulder - heart, 0f), armR, t.armLength, th);
             float hip = t.legLength + 0.02f, hx = w * 0.22f;
             Limb(_legL, new Vector3(-hx, hip - heart, 0f), Quaternion.Euler(-pose.LegSwing, 0f, 0f), t.legLength + 0.04f, th * 1.25f);
             Limb(_legR, new Vector3(hx, hip - heart, 0f), Quaternion.Euler(pose.LegSwing, 0f, 0f), t.legLength + 0.04f, th * 1.25f);

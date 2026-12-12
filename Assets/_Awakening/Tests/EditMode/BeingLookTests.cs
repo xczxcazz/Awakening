@@ -138,5 +138,56 @@ namespace Awakening.Tests
             for (int seed = 0; seed < 12; seed++) seen.Add(BeingLook.Pick(seed, 0, 8));
             Assert.GreaterOrEqual(seen.Count, 5);
         }
+            [Test]
+        public void EveryoneHasAPhone_MostlyInTheRightHand()
+        {
+            int left = 0;
+            for (int seed = 0; seed < 400; seed++)
+            {
+                Assert.IsTrue(BeingLook.HasPhone(seed, T));
+                if (BeingLook.PhoneInLeftHand(seed, T)) left++;
+            }
+            Assert.Greater(left, 20);
+            Assert.Less(left, 120);
+        }
+
+        [Test]
+        public void PhoneChanceZeroMeansNoPhones()
+        {
+            var t = new BeingLookTuning { phoneChance = 0f };
+            for (int seed = 0; seed < 100; seed++) Assert.IsFalse(BeingLook.HasPhone(seed, t));
+        }
+
+        [Test]
+        public void LooksDownMoreOftenThanNot_WithGlancesUp()
+        {
+            float down = 0f, minGaze = 1f;
+            int n = 0;
+            for (float time = 0f; time < 60f; time += 0.05f, n++)
+            {
+                float g = BeingLook.PhoneGaze(time, 1.3f, T);
+                Assert.That(g, Is.InRange(0f, 1f));
+                down += g;
+                minGaze = System.Math.Min(minGaze, g);
+            }
+            Assert.Greater(down / n, 0.75f, "eyes on the phone most of the time");
+            Assert.Less(minGaze, 0.1f, "but they do look up now and then");
+        }
+
+        [Test]
+        public void GlancesAreSmoothAndOutOfStep()
+        {
+            float prev = BeingLook.PhoneGaze(0f, 0.5f, T);
+            for (float time = 0.01f; time < 30f; time += 0.01f)
+            {
+                float g = BeingLook.PhoneGaze(time, 0.5f, T);
+                Assert.Less(System.Math.Abs(g - prev), 0.08f);
+                prev = g;
+            }
+            int differ = 0;
+            for (float time = 0f; time < 20f; time += 0.25f)
+                if (System.Math.Abs(BeingLook.PhoneGaze(time, 0.4f, T) - BeingLook.PhoneGaze(time, 4.1f, T)) > 0.3f) differ++;
+            Assert.Greater(differ, 0, "a crowd should not glance up in unison");
+        }
     }
 }

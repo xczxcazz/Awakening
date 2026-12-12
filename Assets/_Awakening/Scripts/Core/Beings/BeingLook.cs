@@ -46,6 +46,29 @@ namespace Awakening.Core.Beings
         /// <summary>Speed (m/s) at which the walk cycle is at full size.</summary>
         public float fullWalkSpeed = 1.6f;
 
+        // ---- Phones (Mike, Dec 12 2026: nearly everyone holds a little flat rectangle and looks down at it)
+        /// <summary>Chance (0..1) that a being holds a phone.</summary>
+        public float phoneChance = 1f;
+        /// <summary>Chance (0..1) that the phone is in the left hand instead of the right.</summary>
+        public float phoneLeftHandChance = 0.15f;
+        /// <summary>Whether the player's own figure holds one too.</summary>
+        public bool playerHasPhone = true;
+        /// <summary>How far the phone arm is raised forward from hanging (degrees).</summary>
+        public float phoneArmRaise = 65f;
+        /// <summary>How far the phone arm turns in toward the middle of the body (degrees).</summary>
+        public float phoneArmInward = 30f;
+        /// <summary>Head tilt down toward the phone (degrees). Not a full hunch.</summary>
+        public float phoneHeadDown = 28f;
+        /// <summary>Tilt of the phone toward the face (degrees).</summary>
+        public float phoneTilt = 50f;
+        public float phoneWidth = 0.09f;
+        public float phoneLength = 0.16f;
+        public float phoneThickness = 0.016f;
+        /// <summary>Average seconds between glances up from the phone.</summary>
+        public float glanceEvery = 9f;
+        /// <summary>How long a glance up lasts (seconds).</summary>
+        public float glanceSeconds = 1.6f;
+
         // ---- Light form
         public float coreSize = 0.42f;
         public float haloSize = 1.7f;
@@ -176,6 +199,30 @@ namespace Awakening.Core.Beings
                 HeadTilt = idle * t.idleHeadTilt * (float)Math.Sin(TwoPi * 0.07f * time + phase * 2.3f),
                 Breath = 1f + t.breatheAmount * breath,
             };
+        }
+
+        /// <summary>Whether the being with this seed holds a phone.</summary>
+        public static bool HasPhone(int seed, BeingLookTuning t) => Pick(seed, 8, 1000) < t.phoneChance * 1000f;
+
+        /// <summary>Whether the phone is in the left hand (mostly right).</summary>
+        public static bool PhoneInLeftHand(int seed, BeingLookTuning t) => Pick(seed, 9, 1000) < t.phoneLeftHandChance * 1000f;
+
+        /// <summary>
+        /// How much a phone holder is looking down at it: 1 most of the time, easing to 0 for a short glance up every
+        /// <see cref="BeingLookTuning.glanceEvery"/> seconds or so. Each being glances on its own schedule.
+        /// </summary>
+        public static float PhoneGaze(float time, float phase, BeingLookTuning t)
+        {
+            float every = Math.Max(t.glanceSeconds + 0.5f, t.glanceEvery);
+            // Phase spreads beings across the cycle and stretches each one's period a little.
+            float period = every * (0.8f + 0.4f * (phase / TwoPi));
+            float local = (time + phase / TwoPi * period) % period;
+            if (local < 0f) local += period;
+            float g = Math.Max(0.01f, t.glanceSeconds);
+            if (local >= g) return 1f;
+            float k = local / g; // 0..1 through the glance
+            float up = (float)Math.Sin(k * Math.PI);
+            return 1f - MathUtil.Clamp01(up * 1.6f);
         }
 
         /// <summary>Walk-cycle angle advanced by <paramref name="metres"/> walked.</summary>

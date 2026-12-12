@@ -38,6 +38,9 @@ namespace Awakening.Gameplay.Beings
         };
         public Color eyeColour = Hex(0x2B2130);
         public Color cheekColour = new Color(1f, 0.55f, 0.55f);
+        [Tooltip("The phone everyone carries: a plain dark case with a faintly lit face.")]
+        public Color phoneColour = new Color(0.16f, 0.16f, 0.2f);
+        public Color phoneScreenColour = new Color(0.7f, 0.88f, 1f);
         [Tooltip("Chance (0..1) that a being wears a hat; scarves have the same chance.")]
         [Range(0f, 1f)] public float accessoryChance = 0.45f;
 

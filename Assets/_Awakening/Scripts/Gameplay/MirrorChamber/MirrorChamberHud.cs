@@ -83,7 +83,7 @@ namespace Awakening.Gameplay.MirrorChamber
                 GUI.DrawTexture(new Rect(cx - gr, cy - gr, gr * 2f, gr * 2f), MirrorArt.Ring);
                 GUI.color = Color.white;
                 if (!string.IsNullOrEmpty(BreathText))
-                    GUI.Label(new Rect(cx - 60f, cy + 50f, 120f, 24f), BreathText, _ringText);
+                    GUI.Label(new Rect(cx - 140f, cy + 50f, 280f, 24f), BreathText, _ringText);
             }
 
             if (Veil > 0.005f)

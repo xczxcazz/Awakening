@@ -1,4 +1,5 @@
 using Awakening.Core.Sanctuary;
+using Awakening.Gameplay.Beings;
 using UnityEngine;
 
 namespace Awakening.Gameplay.HorizonSanctuary
@@ -60,6 +61,8 @@ namespace Awakening.Gameplay.HorizonSanctuary
 
             Being = gameObject.AddComponent<Being>();
             Being.Configure(who.Id, who.Name, who.InnerState, 0f);
+            // While the player is clicked out, their form gathers into a warm spirit light (it rises with them too).
+            BeingFactory.Spirit(transform, _visual, new Color(1f, 0.8f, 0.55f), who.Id.GetHashCode());
         }
 
         public void Bind(Transform player) => _player = player;

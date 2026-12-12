@@ -68,6 +68,8 @@ namespace Awakening.Core
         public float worldBedCutoffHz = 900f;
         public float astralWorldCutoffHz = 260f;
         public float worldBedLevel = 0.035f;
+        /// <summary>Horizon Sanctuary: the waves hush by this fraction while a shared memory forms (scaled by how far it has formed).</summary>
+        public float sanctuaryMemoryBedDuck = 0.6f;
 
         // ----- Personal theme (reinforcement system: grows with practice, all stems at the Bindu) -----
 

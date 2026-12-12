@@ -125,6 +125,6 @@ Rules are engine-free in `Core/Sanctuary/` (`SanctuarySession`, tuning, content)
 ## Not done yet
 
 - Real art, the bindu-light's final look (white, warm, enveloping), and UI Toolkit screens to replace the IMGUI placeholders.
-- Horizon Sanctuary, Bindu Singularity and Akashic Record scenes are empty shells.
+- The Bindu Singularity scene is an empty shell.
 - Lives 3 to 7, and Mira's loved one on the shore (the journey flow, review and rebirth already run between lives). Sound in the title and Akashic review scenes.
 - OpenXR and a VR camera rig (late 2027 to 2028).

@@ -29,6 +29,24 @@ These hold everywhere in the game and in every pull request.
 8. Open `Assets/_Awakening/Scenes/Marketplace.unity` and press **Play**.
 9. **Commit what Unity generated** on that first open: the `.meta` files, `Assets/_Awakening/Settings/`, `Assets/_Awakening/Scenes/`, `Assets/_Awakening/Art/Materials/`, `ProjectSettings/` and `Packages/packages-lock.json`. Never commit `Library/`, `Temp/`, `Logs/` or `UserSettings/` (already ignored).
 
+## Play the whole game
+
+Open `Assets/_Awakening/Scenes/Title.unity` and press **Play**. The title screen offers **Continue** (when a journey is saved), **New journey**, **Settings** and **Quit**. A journey runs life by life: an opening card, the life's scenes, its later years, a calm release into light, the Akashic review, the Horizon Sanctuary, then the next life. Every scene still plays on its own when opened directly, as before.
+
+Progress saves when each step begins, every two minutes, from the pause menu (**Esc > Save and return to title**) and when the game quits. The save is one JSON file: `%USERPROFILE%\AppData\LocalLow\Awakening\Awakening\journey.json` on Windows. Delete it to start clean.
+
+**Life 1 (Kai, Root)** plays start to end: the Lantern Market and Teo, then Kai's bike at the edge of the square (ready once Teo's knot is untangled, or after a few minutes either way: a life can end with little learned). Riding home closes the day; Kai's later years follow Teo's outcome, then a calm release into light, the **Akashic review** (memory spheres, including Teo's view of the morning; A / D or Tab to choose, E or click to look; nothing is scored), the **Horizon Sanctuary** with Nani (hold Q or walk to the Lantern to go on), and **Life 2 (Mira, Sacral)** opens in the Mirror Chamber. In the journey, reaching the warm light beyond the mirror once offers "Carry this light with you", which closes Mira's chapter: Mira's later years, release, the review (including Dov's view), then an **End of the demo, for now** card and back to the title. Mira's loved one is not written yet, so the shore is skipped between Lives 2 and 3. Lives 3 to 7 are not written; Continue resumes once Life 3 exists. Opened on its own, the Mirror Chamber still offers new visits without end, for practice.
+
+The flow rules are engine-free in `Core/Journey/` (`JourneyFlow`, `LifeCatalog`, `PassageText`, the save format and a Resonance snapshot) with tests in `Tests/EditMode/JourneyTests.cs`. `Gameplay/Journey/JourneyDirector` runs them; scenes report progress with `JourneyDirector.SetFlag` and `JourneyDirector.CompleteStep`, which do nothing when no journey is running.
+
+## Build for Windows (play without Unity)
+
+- **From Unity:** **Awakening > Build Windows Player**. The build lands in `Builds/Windows/`; double-click `Awakening.exe`. Keep the folder together (the exe needs `Awakening_Data` and `UnityPlayer.dll` beside it).
+- **From a terminal, Unity closed:** `.\tools\build-windows.ps1` (PowerShell, repo root). Same build, plus `Builds/Awakening-Windows-<version>.zip` to copy to another PC. Pass `-Unity "<path to Unity.exe>"` if Unity is not in the default Hub folder.
+- Needs the **Windows Build Support (Mono)** module, which the Windows editor installs by default. Mono scripting, 64-bit, no C++ toolchain needed.
+- The first build compiles every shader variant and takes longer; later builds are quicker. `Builds/` is never committed.
+- The player opens borderless full screen at the desktop resolution. Settings has a 1280 x 720 window option. Unity's log is at `%USERPROFILE%\AppData\LocalLow\Awakening\Awakening\Player.log`.
+
 ## Controls (Marketplace greybox)
 
 | Action | Keyboard and mouse | Gamepad |
@@ -107,6 +125,6 @@ Rules are engine-free in `Core/Sanctuary/` (`SanctuarySession`, tuning, content)
 ## Not done yet
 
 - Real art, the bindu-light's final look (white, warm, enveloping), and UI Toolkit screens to replace the IMGUI placeholders.
-- Bindu Singularity and Akashic Record scenes are empty shells.
-- The 7-life story arc, the Akashic life-review flow and reincarnation between scenes (the rules exist in `Core/LifeReview.cs`).
+- The Bindu Singularity scene is an empty shell.
+- Lives 3 to 7, and Mira's loved one on the shore (the journey flow, review and rebirth already run between lives). Sound in the title and Akashic review scenes.
 - OpenXR and a VR camera rig (late 2027 to 2028).

@@ -1,4 +1,6 @@
 using Awakening.Core;
+using Awakening.Core.Journey;
+using Awakening.Gameplay.Journey;
 using UnityEngine;
 
 namespace Awakening.Gameplay.Marketplace
@@ -19,6 +21,12 @@ namespace Awakening.Gameplay.Marketplace
 
         bool _shouted, _resolved;
         int _encounter;
+
+        /// <summary>Teo has snapped at the player (the encounter has begun).</summary>
+        public bool Shouted => _shouted;
+        /// <summary>Both knots are untangled.</summary>
+        public bool Resolved => _resolved;
+        public Transform Player => player;
         float _grumbleCooldown = 4f;
 
         static readonly string[] Grumbles = { "Move along!", "Everyone's in my way today.", "Don't touch the fruit!" };
@@ -40,6 +48,16 @@ namespace Awakening.Gameplay.Marketplace
             if (AstralModeController.Instance != null)
                 AstralModeController.Instance.CanToggle = () => UI == null || !UI.IsOpen;
             if (playerKnot != null) playerKnot.Tightness = 0f;
+
+            // A journey resumed after Teo's knot was untangled: the square stays at peace (once-only gains are in the save).
+            if (JourneyDirector.HasFlag(PassageText.Flags.TeoUntangled))
+            {
+                _shouted = _resolved = true;
+                teoKnot.Inspect();
+                teoKnot.Untangle();
+                if (playerKnot != null) playerKnot.Untangle(scoreObjective: false);
+                teo.Tension = 0f;
+            }
         }
 
         void Update()
@@ -140,6 +158,7 @@ namespace Awakening.Gameplay.Marketplace
                     break;
                 case "patient":
                     Model?.Apply(ResonanceAct.Patient, teo.Id + "/encounter-" + _encounter);
+                    JourneyDirector.SetFlag(PassageText.Flags.TeoPatient);
                     teoKnot.Tightness = Mathf.Max(0.55f, teoKnot.Tightness - 0.3f);
                     teo.Tension = Mathf.Max(0.3f, teo.Tension - 0.2f);
                     reply = "\"...Yeah. Fine. Just watch it.\"";
@@ -148,6 +167,7 @@ namespace Awakening.Gameplay.Marketplace
                 default: // deep
                     Model?.Apply(ResonanceAct.InformedCompassion, teoKnot.KnotId);
                     _resolved = true;
+                    JourneyDirector.SetFlag(PassageText.Flags.TeoUntangled);
                     reply = "\"...They're not renewing my lease. Twelve years on this corner and I find out from a letter. I'm sorry I shouted. It wasn't about you.\"";
                     after = "The knot is loosening, in him and in you.";
                     break;

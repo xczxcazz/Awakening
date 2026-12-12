@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_Awakening/Scenes/Title.unity
+    guid: 35dbc765b044fee43b925e1c26958430
+  - enabled: 1
     path: Assets/_Awakening/Scenes/Marketplace.unity
     guid: b4c4cbedb2b9d56479b8accee09cd53b
   - enabled: 1

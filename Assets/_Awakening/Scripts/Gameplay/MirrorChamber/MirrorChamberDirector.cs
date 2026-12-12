@@ -661,7 +661,13 @@ namespace Awakening.Gameplay.MirrorChamber
             {
                 if (InHall)
                 {
-                    if (_session.Phase == MirrorPhase.Finale) UI.Prompt(null);
+                    if (_session.Phase == MirrorPhase.Finale)
+                    {
+                        // After "Stay here a while": the reflection can be asked again, so the hall never becomes a dead end.
+                        bool again = _finaleDialogShown && !UI.IsOpen;
+                        UI.Prompt(again ? "E  Listen to your reflection again" : null);
+                        if (again && InputBridge.InteractPressed) ShowKeepsake();
+                    }
                     else if (MirrorHall.OnDais(_player.position)) UI.Prompt(BreathingNow ? "Stay with the ring" : "Hold B and breathe here");
                     else UI.Prompt(_hallReveal > 0.8f ? "Walk toward the light" : null);
                     return;
@@ -778,6 +784,7 @@ namespace Awakening.Gameplay.MirrorChamber
                 return;
             }
             _session.SeeOrigin(th);
+            Journey.JourneyDirector.SetFlag(Core.Journey.PassageText.Flags.MirrorOrigin);
             UI.Open("Where \"" + th.Thought.Text.TrimEnd('.') + "\" began", th.Origin.Memory,
                 new DialogueOverlay.Option("Return to your body and answer it from here.", () => _astral.SetAstral(false)),
                 new DialogueOverlay.Option("Keep looking.", null));
@@ -790,13 +797,22 @@ namespace Awakening.Gameplay.MirrorChamber
             string body = _session.Keepsake + (v >= 6
                 ? " All seven colours are with you now."
                 : " The " + _session.Hue.Name + " light will stay with the room. Next time it brings " + MirrorVisitPlan.HueFor(v + 1).Name + ".");
-            UI.Open("Your reflection says", body,
-                new DialogueOverlay.Option("Return to the room (a new visit)", () =>
-                {
-                    BeginVisit();
-                    UI.Toast(MirrorContent.IntroLine(_session.Visit), 4.5f);
-                }),
-                new DialogueOverlay.Option("Stay here a while", null));
+            var newVisit = new DialogueOverlay.Option("Return to the room (a new visit)", () =>
+            {
+                BeginVisit();
+                UI.Toast(MirrorContent.IntroLine(_session.Visit), 4.5f);
+            });
+            var stay = new DialogueOverlay.Option("Stay here a while", null);
+            Journey.JourneyDirector.SetFlag(Core.Journey.PassageText.Flags.MirrorLight);
+            if (Journey.JourneyDirector.Active)
+            {
+                // In the journey, one visit to the light completes Mira's chapter. Further visits stay open as practice.
+                UI.Open("Your reflection says", body,
+                    new DialogueOverlay.Option("Carry this light with you. (Mira grows up; this closes Mira's chapter.)", Journey.JourneyDirector.CompleteStep),
+                    newVisit, stay);
+                return;
+            }
+            UI.Open("Your reflection says", body, newVisit, stay);
         }
 
         // ------------------------------------------------------------------ session events

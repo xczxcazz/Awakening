@@ -1,7 +1,9 @@
 using System.IO;
 using System.Linq;
 using Awakening.Core.Journey;
+using Awakening.Gameplay;
 using Awakening.Gameplay.Journey;
+using Awakening.Gameplay.Story;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -12,6 +14,8 @@ namespace Awakening.EditorTools
     /// Sets up the game shell without hand-written Unity YAML:
     ///  - Scenes/Title.unity: an empty scene (camera and light); <see cref="TitleScreen"/> installs itself at runtime
     ///  - Settings/Shell/Resources/ShellArt.asset: materials for runtime-built scenes, so their shaders ship in builds
+    ///  - Scenes/Stage.unity: the greybox stage for Lives 3 to 7, holding a <see cref="StoryStageDirector"/>
+    ///  - BinduSingularity.unity gets a <see cref="BinduDirector"/> (the finale after the seventh life)
     ///  - Build scene list in <see cref="GameScenes.BuildOrder"/>, Title first
     /// Runs by itself once on open when something is missing; re-run any time from Awakening > Set Up Game Shell.
     /// The Windows build (<see cref="WindowsBuild"/>) runs it first, so a build is never missing the title screen.
@@ -26,6 +30,7 @@ namespace Awakening.EditorTools
         const string AdditivePath = Root + "/Art/Materials/M_AstralAdditive.mat";
         const string GreyboxPath = Root + "/Art/Materials/M_Greybox.mat";
         const string IgpuPath = Root + "/Settings/Rendering/URP_IntegratedGPU.asset";
+        const string TuningPath = Root + "/Settings/Resonance/ResonanceTuning.asset";
 
         public static string ScenePath(string name) => $"{ScenesDir}/{name}.unity";
 
@@ -45,7 +50,8 @@ namespace Awakening.EditorTools
                 if (++s_waits < 20) EditorApplication.delayCall += AutoRun;
                 return;
             }
-            if (File.Exists(ScenePath(GameScenes.Title)) && File.Exists(ShellArtPath) && BuildListIsCurrent()) return;
+            if (File.Exists(ScenePath(GameScenes.Title)) && File.Exists(ScenePath(GameScenes.Stage)) && File.Exists(ShellArtPath) &&
+                BuildListIsCurrent() && ShellArtIsCurrent() && BinduIsWired()) return;
             Debug.Log("[Awakening] Setting up the game shell (Awakening > Set Up Game Shell).");
             SetUp();
         }
@@ -58,6 +64,12 @@ namespace Awakening.EditorTools
         {
             if (!EnsureTitleScene(openTitle)) return false;
             EnsureShellArt();
+            if (!EnsureStoryScenes(out bool changedScenes)) return false;
+            if (changedScenes && !Application.isBatchMode)
+            {
+                string reopen = ScenePath(openTitle ? GameScenes.Title : GameScenes.Marketplace);
+                if (File.Exists(reopen)) EditorSceneManager.OpenScene(reopen);
+            }
             ApplyBuildScenes();
             AssetDatabase.SaveAssets();
             return true;
@@ -87,7 +99,71 @@ namespace Awakening.EditorTools
             }
             if (art.additive == null) art.additive = AssetDatabase.LoadAssetAtPath<Material>(AdditivePath);
             if (art.greybox == null) art.greybox = AssetDatabase.LoadAssetAtPath<Material>(GreyboxPath);
+            if (art.tuning == null) art.tuning = AssetDatabase.LoadAssetAtPath<ResonanceTuningAsset>(TuningPath);
             EditorUtility.SetDirty(art);
+        }
+
+        static bool BinduIsWired()
+        {
+            string bindu = ScenePath(GameScenes.BinduSingularity);
+            return !File.Exists(bindu) || File.ReadAllText(bindu).Contains("m_Name: " + BinduObjectName);
+        }
+
+        static bool ShellArtIsCurrent()
+        {
+            var art = AssetDatabase.LoadAssetAtPath<ShellArt>(ShellArtPath);
+            return art != null && art.tuning != null;
+        }
+
+        /// <summary>
+        /// The Stage scene (Lives 3 to 7) and the Bindu scene each hold their director, so the Resonance system exists
+        /// before sceneLoaded and the soundscape, bindu-light and Sanctuary invitation install as in the other scenes.
+        /// </summary>
+        static bool EnsureStoryScenes(out bool changed)
+        {
+            string stage = ScenePath(GameScenes.Stage), bindu = ScenePath(GameScenes.BinduSingularity);
+            bool stageMissing = !File.Exists(stage);
+            // The director's GameObject name marks a wired scene (cheaper than opening it).
+            bool binduNeedsDirector = File.Exists(bindu) && !File.ReadAllText(bindu).Contains("m_Name: " + BinduObjectName);
+            changed = stageMissing || binduNeedsDirector;
+            if (!changed) return true;
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return false;
+
+            var art = AssetDatabase.LoadAssetAtPath<ShellArt>(ShellArtPath);
+            if (stageMissing)
+            {
+                var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+                var director = new GameObject("StoryStage").AddComponent<StoryStageDirector>();
+                Assign(director, art);
+                EditorSceneManager.SaveScene(scene, stage);
+                Debug.Log("[Awakening] Created " + stage + " (Lives 3 to 7). Open it and press Play to pick a chapter.");
+            }
+            if (binduNeedsDirector)
+            {
+                var scene = EditorSceneManager.OpenScene(bindu, OpenSceneMode.Single);
+                var director = new GameObject(BinduObjectName).AddComponent<BinduDirector>();
+                Assign(director, art);
+                EditorSceneManager.SaveScene(scene);
+                Debug.Log("[Awakening] Added the Bindu finale to " + bindu + ".");
+            }
+            return true;
+        }
+
+        const string BinduObjectName = "BinduDirector";
+
+        static void Assign(Component director, ShellArt art)
+        {
+            if (art == null) return;
+            var so = new SerializedObject(director);
+            void Set(string field, Object value)
+            {
+                var prop = so.FindProperty(field);
+                if (prop != null) prop.objectReferenceValue = value;
+            }
+            Set("tuning", art.tuning);
+            Set("greyboxMaterial", art.greybox);
+            Set("additiveMaterial", art.additive);
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         static bool BuildListIsCurrent()

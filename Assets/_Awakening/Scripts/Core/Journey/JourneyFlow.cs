@@ -13,6 +13,8 @@ namespace Awakening.Core.Journey
     /// A life ends only at its natural end (old age or the story's close), never as an escape (Mike, Dec 12).
     /// When the next life is not written yet the journey waits at <see cref="JourneyStep.ToBeContinued"/>, and
     /// moves on by itself once that life gains chapters.
+    ///
+    ///   After Life 7: Bindu (scene) -> Lantern (the reveal) -> Ending -> Complete (Continue opens the Bindu to rest in).
     /// </summary>
     public static class JourneyFlow
     {
@@ -29,6 +31,8 @@ namespace Awakening.Core.Journey
                 case JourneyStep.Chapter: return CurrentChapter(s)?.Scene;
                 case JourneyStep.Review: return GameScenes.AkashicRecord;
                 case JourneyStep.Sanctuary: return GameScenes.HorizonSanctuary;
+                case JourneyStep.Bindu:
+                case JourneyStep.Complete: return GameScenes.BinduSingularity;
                 default: return null;
             }
         }
@@ -72,15 +76,46 @@ namespace Awakening.Core.Journey
                 changed = true;
             }
             if (s.step != JourneyStep.Chapter && s.chapter != 0) { s.chapter = 0; changed = true; }
+            if (s.step >= JourneyStep.Bindu && s.life != LifeCatalog.LifeCount)
+            {
+                s.step = JourneyStep.ToBeContinued;
+                changed = true;
+            }
             if (s.step == JourneyStep.ToBeContinued && NextLifePlayable(s))
             {
                 s.step = JourneyStep.Rebirth;
+                changed = true;
+            }
+            if (s.step == JourneyStep.ToBeContinued && s.life == LifeCatalog.LifeCount)
+            {
+                s.step = JourneyStep.Bindu;
                 changed = true;
             }
             return changed;
         }
 
         static bool NextLifePlayable(GameSave s) => s.life < LifeCatalog.LifeCount && LifeCatalog.Get(s.life + 1).Playable;
+
+        /// <summary>After the review and the shore: the next life, the Bindu after the last life, or a wait.</summary>
+        static JourneyStep AfterPassage(GameSave s) =>
+            s.life == LifeCatalog.LifeCount ? JourneyStep.Bindu : NextLifePlayable(s) ? JourneyStep.Rebirth : JourneyStep.ToBeContinued;
+
+        /// <summary>Story flags from every life lived so far and this one (later chapters answer earlier choices).</summary>
+        public static List<string> AllFlags(GameSave s)
+        {
+            var all = new List<string>();
+            if (s.records != null)
+                foreach (var r in s.records)
+                    if (r?.flags != null)
+                        foreach (var f in r.flags)
+                            if (!all.Contains(f)) all.Add(f);
+            if (s.flags != null)
+                foreach (var f in s.flags)
+                    if (!all.Contains(f)) all.Add(f);
+            return all;
+        }
+
+        public static bool HasFlagAnyLife(GameSave s, string flag) => AllFlags(s).Contains(flag);
 
         /// <summary>Move to the next step. Closing the last chapter needs <see cref="CloseLife"/> first for a real review.</summary>
         public static void Advance(GameSave s)
@@ -105,10 +140,10 @@ namespace Awakening.Core.Journey
                     break;
                 case JourneyStep.Review:
                     if (life.SanctuaryWritten) Go(s, JourneyStep.Sanctuary);
-                    else Go(s, NextLifePlayable(s) ? JourneyStep.Rebirth : JourneyStep.ToBeContinued);
+                    else Go(s, AfterPassage(s));
                     break;
                 case JourneyStep.Sanctuary:
-                    Go(s, NextLifePlayable(s) ? JourneyStep.Rebirth : JourneyStep.ToBeContinued);
+                    Go(s, AfterPassage(s));
                     break;
                 case JourneyStep.Rebirth:
                     if (!NextLifePlayable(s)) { Go(s, JourneyStep.ToBeContinued); break; }
@@ -116,6 +151,18 @@ namespace Awakening.Core.Journey
                     break;
                 case JourneyStep.ToBeContinued:
                     if (NextLifePlayable(s)) Go(s, JourneyStep.Rebirth);
+                    else if (s.life == LifeCatalog.LifeCount) Go(s, JourneyStep.Bindu);
+                    break;
+                case JourneyStep.Bindu:
+                    Go(s, JourneyStep.Lantern);
+                    break;
+                case JourneyStep.Lantern:
+                    Go(s, JourneyStep.Ending);
+                    break;
+                case JourneyStep.Ending:
+                    Go(s, JourneyStep.Complete);
+                    break;
+                case JourneyStep.Complete:
                     break;
             }
         }
@@ -185,7 +232,7 @@ namespace Awakening.Core.Journey
         public static string Describe(GameSave s)
         {
             var life = CurrentLife(s);
-            string who = $"Life {life.Number} · {life.Name}";
+            string who = $"Life {life.Number} · {life.SentenceName}";
             switch (s.step)
             {
                 case JourneyStep.LifeOpening: return who + " · Beginning";
@@ -195,6 +242,10 @@ namespace Awakening.Core.Journey
                 case JourneyStep.Review: return "Between lives · The Akashic Record";
                 case JourneyStep.Sanctuary: return "Between lives · The Horizon Sanctuary";
                 case JourneyStep.Rebirth: return "Between lives · A new life";
+                case JourneyStep.Bindu:
+                case JourneyStep.Lantern:
+                case JourneyStep.Ending: return "The Bindu";
+                case JourneyStep.Complete: return "The journey is complete · Rest at the Bindu";
                 default: return "End of the demo, for now";
             }
         }

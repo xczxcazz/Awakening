@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Awakening.Core.Story;
 using Awakening.Gameplay.HorizonSanctuary;
 using UnityEngine;
@@ -309,6 +309,13 @@ namespace Awakening.Gameplay.Story
         static GameObject Solid(PrimitiveType type, Transform parent, Color color, Vector3 pos, Vector3 scale, bool collider = true)
         {
             var go = SanctuaryArt.Primitive(type, parent, s_lit, color, pos, scale, keepCollider: collider);
+            if (collider && type == PrimitiveType.Cylinder)
+            {
+                // A cylinder's CapsuleCollider on a wide flat disc becomes a 12 m sphere, and a player standing inside
+                // it falls straight through (Lena's survey, Dec 13). Use the cylinder's own mesh instead.
+                UnityEngine.Object.DestroyImmediate(go.GetComponent<CapsuleCollider>());
+                go.AddComponent<MeshCollider>();
+            }
             var rend = go.GetComponent<Renderer>();
             rend.shadowCastingMode = scale.y > 0.3f ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
             return go;

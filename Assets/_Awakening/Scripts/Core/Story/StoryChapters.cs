@@ -178,7 +178,7 @@ namespace Awakening.Core.Story
             Id = "sol.care",
             Set = StageSet.CareRoom,
             Title = "Dov's Room",
-            PlayerX = 0f, PlayerZ = -4f,
+            PlayerX = 0f, PlayerZ = -1.5f,   // room to frame Sol and Dov from the start (Mike, Dec 13)
             PlayerColour = 0xe76f51,
             Beings = new[]
             {

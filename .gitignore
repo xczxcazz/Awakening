@@ -66,3 +66,4 @@ desktop.ini
 /tools/ResonanceTests/bin/
 /tools/ResonanceTests/obj/
 !/tools/ResonanceTests/ResonanceTests.csproj
+*.whl

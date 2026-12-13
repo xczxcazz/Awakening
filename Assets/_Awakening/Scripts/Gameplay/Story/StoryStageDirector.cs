@@ -26,7 +26,7 @@ namespace Awakening.Gameplay.Story
     [DefaultExecutionOrder(40)]
     public sealed class StoryStageDirector : MonoBehaviour
     {
-        const float TalkDistance = 3.6f, ReachDistance = 1.8f, LookDistance = 9f, GazeSeconds = 3.5f, GazeCone = 0.985f;
+        const float TalkDistance = 3.6f, ReachDistance = 1.8f, LookDistance = 9f, GazeSeconds = 3.5f, GazeCone = 0.985f, BodyGazeCone = 0.94f;
 
         [Header("Assigned by Awakening > Set Up Game Shell (falls back to ShellArt)")]
         [SerializeField] ResonanceTuningAsset tuning;
@@ -60,6 +60,7 @@ namespace Awakening.Gameplay.Story
         static ResonanceModel Model => ResonanceSystem.Instance != null ? ResonanceSystem.Instance.Model : null;
         bool IsAstral => _astral != null && _astral.IsAstral;
         /// <summary>A dialog or passage covers the screen.</summary>
+        bool _gazeStarted;
         bool DialogBusy => UI == null || UI.IsOpen || PassageOverlay.Covering;
         /// <summary>...or narration lines are still showing (steps that open by themselves wait for them).</summary>
         bool Busy => DialogBusy || _lines.Count > 0 || Time.unscaledTime < _lineUntil;
@@ -371,9 +372,11 @@ namespace Awakening.Gameplay.Story
             if (gaze)
             {
                 var basePos = _player.position;
-                _gazeLeft.position = basePos + new Vector3(-10f, 9f, 20f);
-                _gazeRight.position = basePos + new Vector3(10f, 9f, 20f);
-                Queue("Look around: hold the right mouse button and move, or use the right stick.", 6f);
+                // Low enough to sit in the embodied camera's view (Mike, Dec 13: at 9 m up they were out of reach).
+                _gazeLeft.position = basePos + new Vector3(-10f, 5f, 20f);
+                _gazeRight.position = basePos + new Vector3(10f, 5f, 20f);
+                _gazeStarted = false;
+                Queue("Turn to face one of the two lights and rest your eyes on it (right mouse button or right stick to look).", 6f);
             }
             if (step.Kind == StepKind.ClickOut && IsAstral) _runner.AstralEntered();
         }
@@ -565,13 +568,24 @@ namespace Awakening.Gameplay.Story
                 new DialogueOverlay.Option("Keep looking around.", null));
         }
 
+        /// <summary>Clicked out, the screen centre must rest on the light. In the body the camera always aims at the
+        /// player, so turning to face the light (yaw only, about 20 degrees) is enough.</summary>
+        bool Resting(Transform cam, Vector3 light)
+        {
+            if (IsAstral) return Vector3.Dot((light - cam.position).normalized, cam.forward) > GazeCone;
+            var to = light - _player.position;
+            var fwd = cam.forward;
+            to.y = 0f; fwd.y = 0f;
+            return to.sqrMagnitude > 0.01f && fwd.sqrMagnitude > 0.01f && Vector3.Dot(to.normalized, fwd.normalized) > BodyGazeCone;
+        }
+
         void UpdateGaze(StoryStep step, float dt)
         {
             if (_gazeChosen) return;
             var cam = _rig.Camera.transform;
             float pulse = 0.85f + 0.15f * Mathf.Sin(_t * 1.6f);
-            bool onLeft = Vector3.Dot((_gazeLeft.position - cam.position).normalized, cam.forward) > GazeCone;
-            bool onRight = Vector3.Dot((_gazeRight.position - cam.position).normalized, cam.forward) > GazeCone;
+            bool onLeft = Resting(cam, _gazeLeft.position), onRight = Resting(cam, _gazeRight.position);
+            if (onLeft && onRight) onRight = false;
             _gazeL = Mathf.Clamp(_gazeL + (onLeft && !DialogBusy ? dt : -dt * 0.5f), 0f, GazeSeconds);
             _gazeR = Mathf.Clamp(_gazeR + (onRight && !DialogBusy ? dt : -dt * 0.5f), 0f, GazeSeconds);
             var lc = MirrorArt.Rgb(step.Left.Colour, 0.55f + 0.45f * _gazeL / GazeSeconds);
@@ -580,9 +594,20 @@ namespace Awakening.Gameplay.Story
             SanctuaryArt.Paint(_gazeRightGlow, rc * pulse);
             _gazeLeft.localScale = Vector3.one * (1f + 0.6f * _gazeL / GazeSeconds);
             _gazeRight.localScale = Vector3.one * (1f + 0.6f * _gazeR / GazeSeconds);
+            // Visible progress (Mike, Dec 13: nothing seemed to happen while he looked).
+            float lead = Mathf.Max(_gazeL, _gazeR);
+            if (lead > 0.05f && !DialogBusy)
+            {
+                if (!_gazeStarted) { _gazeStarted = true; SoundHub.Play(SoundCue.Sparkle); }
+                var title = _gazeL >= _gazeR ? step.Left.Title : step.Right.Title;
+                int filled = Mathf.Clamp(Mathf.RoundToInt(lead / GazeSeconds * 10f), 0, 10);
+                UI?.Prompt(title + "   " + new string('•', filled) + new string('·', 10 - filled));
+            }
+            else if (!DialogBusy) UI?.Prompt("Turn to face a light and rest your eyes on it");
+            if (lead < 0.05f) _gazeStarted = false;
             if (_stepT > 20f && _gazeL < 0.1f && _gazeR < 0.1f && !Busy)
             {
-                Queue("Two lights in the sky. Rest your eyes on one of them.", 5f);
+                Queue("Two lights in the sky. Face one and keep it in front of you for a few breaths.", 5f);
                 _stepT = 0f;
             }
             if (_gazeL < GazeSeconds && _gazeR < GazeSeconds) return;

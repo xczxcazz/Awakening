@@ -209,16 +209,12 @@ namespace Awakening.Gameplay.Marketplace
 
         Knot MakeKnot(Transform parent, string id, string title, string distress, float height)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            go.name = "Knot";
-            Destroy(go.GetComponent<Collider>());
+            var go = new GameObject("Knot");
             go.transform.SetParent(parent, false);
             go.transform.localPosition = new Vector3(0f, height, 0f);
-            go.GetComponent<Renderer>().sharedMaterial = knotMaterial != null ? knotMaterial : FallbackMaterial("Universal Render Pipeline/Particles/Unlit", true);
-            var only = go.AddComponent<AstralOnly>();
-            only.Color = new Color(0.16f, 0.08f, 0.2f, 0.95f);
             var knot = go.AddComponent<Knot>();
             knot.Configure(id, title, distress);
+            KnotVisual.Attach(knot, knotMaterial, BeingStyleAsset.Current.lightMaterial);
             return knot;
         }
 

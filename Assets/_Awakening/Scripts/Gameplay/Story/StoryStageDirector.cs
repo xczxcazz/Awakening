@@ -277,16 +277,12 @@ namespace Awakening.Gameplay.Story
 
         Knot MakeKnot(Transform parent, string id, string title, string distress, float height)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            go.name = "Knot";
-            Destroy(go.GetComponent<Collider>());
+            var go = new GameObject("Knot");
             go.transform.SetParent(parent, false);
             go.transform.localPosition = new Vector3(0f, height / Mathf.Max(0.01f, parent.localScale.y), 0f);
-            go.GetComponent<Renderer>().sharedMaterial = SanctuaryArt.OrAdditive(additiveMaterial);
-            var only = go.AddComponent<AstralOnly>();
-            only.Color = new Color(0.16f, 0.08f, 0.2f, 0.95f);
             var knot = go.AddComponent<Knot>();
             knot.Configure(id, title, distress);
+            KnotVisual.Attach(knot, null, additiveMaterial);
             return knot;
         }
 

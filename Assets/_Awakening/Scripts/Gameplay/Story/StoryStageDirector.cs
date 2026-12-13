@@ -26,7 +26,7 @@ namespace Awakening.Gameplay.Story
     [DefaultExecutionOrder(40)]
     public sealed class StoryStageDirector : MonoBehaviour
     {
-        const float TalkDistance = 3.6f, ReachDistance = 1.8f, LookDistance = 9f, GazeSeconds = 3.5f, GazeCone = 0.985f;
+        const float TalkDistance = 3.6f, ReachDistance = 1.8f, LookDistance = 9f, GazeSeconds = 3.5f, GazeCone = 0.985f, BodyGazeCone = 0.94f;
 
         [Header("Assigned by Awakening > Set Up Game Shell (falls back to ShellArt)")]
         [SerializeField] ResonanceTuningAsset tuning;
@@ -60,6 +60,7 @@ namespace Awakening.Gameplay.Story
         static ResonanceModel Model => ResonanceSystem.Instance != null ? ResonanceSystem.Instance.Model : null;
         bool IsAstral => _astral != null && _astral.IsAstral;
         /// <summary>A dialog or passage covers the screen.</summary>
+        bool _gazeStarted;
         bool DialogBusy => UI == null || UI.IsOpen || PassageOverlay.Covering;
         /// <summary>...or narration lines are still showing (steps that open by themselves wait for them).</summary>
         bool Busy => DialogBusy || _lines.Count > 0 || Time.unscaledTime < _lineUntil;
@@ -169,8 +170,16 @@ namespace Awakening.Gameplay.Story
             _stage.SetParent(transform, false);
             _set = StageBuilder.Build(script.Set, _stage, greyboxMaterial, additiveMaterial);
             _rig.Camera.backgroundColor = _set.Sky;
+            _rig.Camera.farClipPlane = Mathf.Max(150f, _set.FogEnd);   // the survey's market sits ~130 m out
+            // The set's own palette for the Resonance feedback (fog colour and distance, sky). Without it the feedback
+            // paints every set in the Marketplace's daylight beige: Lena's night observatory went white (Dec 13).
+            var atmos = gameObject.AddComponent<AtmosphereProfile>();
+            var grey = new Color(0.4f, 0.38f, 0.42f);
+            atmos.Set(Color.Lerp(_set.FogColor, grey, 0.35f), _set.FogColor, Color.Lerp(_set.FogColor, new Color(0.12f, 0.14f, 0.3f), 0.6f),
+                new Vector2(_set.FogEnd * 0.55f, _set.FogEnd));
             foreach (var d in _set.Drifters) _drifterHome.Add(d.position);
 
+            SetSound(script.Set);
             BuildPlayer();
             foreach (var b in script.Beings) BuildBeing(b);
             BuildMarkerAndLantern();
@@ -179,6 +188,7 @@ namespace Awakening.Gameplay.Story
             _runner = new ChapterRunner(script, knownFlags);
             _runner.StepStarted += OnStepStarted;
             _runner.FlagSet += JourneyDirector.SetFlag;
+            _runner.StepStarted += s => { if (s != null && s.Lantern) SoundHub.Play(SoundCue.Sparkle); };
             Queue(script.Title, 3.5f);
             OnStepStarted(_runner.Current);
         }
@@ -246,6 +256,21 @@ namespace Awakening.Gameplay.Story
             col.radius = 0.35f;
             _beings[b.Id] = being;
             if (b.HasKnot) _knots[b.Id] = MakeKnot(root.transform, KnotId(b.Id), b.KnotTitle ?? "Beneath the knot", b.KnotDistress, knotHeight);
+        }
+
+        void SetSound(StageSet set)
+        {
+            MusicMood mood; float bed;
+            switch (set)
+            {
+                case StageSet.ObservatoryDome: mood = MusicMood.Night; bed = 0.12f; break;   // wind over the dome
+                case StageSet.CouncilChamber: mood = MusicMood.Day; bed = 0.4f; break;       // a murmuring room
+                case StageSet.CareRoom: mood = MusicMood.Tender; bed = 0.12f; break;         // a quiet room
+                case StageSet.EchoSquare: mood = MusicMood.Night; bed = 1f; break;           // the city's chatter
+                case StageSet.BanyanMarket: mood = MusicMood.Day; bed = 0.7f; break;         // the market below the leaves
+                default: mood = MusicMood.Tender; bed = 0.3f; break;                         // the garden at dawn
+            }
+            SoundHub.SetScene(gameObject.scene.name, mood, bed);
         }
 
         string KnotId(string beingId) => "knot/" + _script.Id + "/" + beingId;
@@ -340,21 +365,25 @@ namespace Awakening.Gameplay.Story
             if (!string.IsNullOrEmpty(step.Intro)) Queue(step.Intro, 5f);
             _marker.gameObject.SetActive(step.Kind == StepKind.Reach);
             if (step.Kind == StepKind.Reach) _marker.position = new Vector3(step.X, 0f, step.Z);
+            if (_runner.Index > 0 && step.Kind == StepKind.Reach) SoundHub.Play(SoundCue.Sparkle);
             bool gaze = step.Kind == StepKind.Gaze;
             _gazeLeft.gameObject.SetActive(gaze);
             _gazeRight.gameObject.SetActive(gaze);
             if (gaze)
             {
                 var basePos = _player.position;
-                _gazeLeft.position = basePos + new Vector3(-10f, 9f, 20f);
-                _gazeRight.position = basePos + new Vector3(10f, 9f, 20f);
-                Queue("Look around: hold the right mouse button and move, or use the right stick.", 6f);
+                // Low enough to sit in the embodied camera's view (Mike, Dec 13: at 9 m up they were out of reach).
+                _gazeLeft.position = basePos + new Vector3(-10f, 5f, 20f);
+                _gazeRight.position = basePos + new Vector3(10f, 5f, 20f);
+                _gazeStarted = false;
+                Queue("Turn to face one of the two lights and rest your eyes on it (right mouse button or right stick to look).", 6f);
             }
             if (step.Kind == StepKind.ClickOut && IsAstral) _runner.AstralEntered();
         }
 
         void Finish()
         {
+            SoundHub.Play(SoundCue.Release);
             _marker.gameObject.SetActive(false);
             _doneT = 0f;
         }
@@ -539,13 +568,24 @@ namespace Awakening.Gameplay.Story
                 new DialogueOverlay.Option("Keep looking around.", null));
         }
 
+        /// <summary>Clicked out, the screen centre must rest on the light. In the body the camera always aims at the
+        /// player, so turning to face the light (yaw only, about 20 degrees) is enough.</summary>
+        bool Resting(Transform cam, Vector3 light)
+        {
+            if (IsAstral) return Vector3.Dot((light - cam.position).normalized, cam.forward) > GazeCone;
+            var to = light - _player.position;
+            var fwd = cam.forward;
+            to.y = 0f; fwd.y = 0f;
+            return to.sqrMagnitude > 0.01f && fwd.sqrMagnitude > 0.01f && Vector3.Dot(to.normalized, fwd.normalized) > BodyGazeCone;
+        }
+
         void UpdateGaze(StoryStep step, float dt)
         {
             if (_gazeChosen) return;
             var cam = _rig.Camera.transform;
             float pulse = 0.85f + 0.15f * Mathf.Sin(_t * 1.6f);
-            bool onLeft = Vector3.Dot((_gazeLeft.position - cam.position).normalized, cam.forward) > GazeCone;
-            bool onRight = Vector3.Dot((_gazeRight.position - cam.position).normalized, cam.forward) > GazeCone;
+            bool onLeft = Resting(cam, _gazeLeft.position), onRight = Resting(cam, _gazeRight.position);
+            if (onLeft && onRight) onRight = false;
             _gazeL = Mathf.Clamp(_gazeL + (onLeft && !DialogBusy ? dt : -dt * 0.5f), 0f, GazeSeconds);
             _gazeR = Mathf.Clamp(_gazeR + (onRight && !DialogBusy ? dt : -dt * 0.5f), 0f, GazeSeconds);
             var lc = MirrorArt.Rgb(step.Left.Colour, 0.55f + 0.45f * _gazeL / GazeSeconds);
@@ -554,14 +594,26 @@ namespace Awakening.Gameplay.Story
             SanctuaryArt.Paint(_gazeRightGlow, rc * pulse);
             _gazeLeft.localScale = Vector3.one * (1f + 0.6f * _gazeL / GazeSeconds);
             _gazeRight.localScale = Vector3.one * (1f + 0.6f * _gazeR / GazeSeconds);
+            // Visible progress (Mike, Dec 13: nothing seemed to happen while he looked).
+            float lead = Mathf.Max(_gazeL, _gazeR);
+            if (lead > 0.05f && !DialogBusy)
+            {
+                if (!_gazeStarted) { _gazeStarted = true; SoundHub.Play(SoundCue.Sparkle); }
+                var title = _gazeL >= _gazeR ? step.Left.Title : step.Right.Title;
+                int filled = Mathf.Clamp(Mathf.RoundToInt(lead / GazeSeconds * 10f), 0, 10);
+                UI?.Prompt(title + "   " + new string('•', filled) + new string('·', 10 - filled));
+            }
+            else if (!DialogBusy) UI?.Prompt("Turn to face a light and rest your eyes on it");
+            if (lead < 0.05f) _gazeStarted = false;
             if (_stepT > 20f && _gazeL < 0.1f && _gazeR < 0.1f && !Busy)
             {
-                Queue("Two lights in the sky. Rest your eyes on one of them.", 5f);
+                Queue("Two lights in the sky. Face one and keep it in front of you for a few breaths.", 5f);
                 _stepT = 0f;
             }
             if (_gazeL < GazeSeconds && _gazeR < GazeSeconds) return;
 
             _gazeChosen = true;
+            SoundHub.Play(SoundCue.Threshold);
             bool right = _gazeR >= GazeSeconds;
             var option = right ? step.Right : step.Left;
             (right ? _gazeLeft : _gazeRight).gameObject.SetActive(false);

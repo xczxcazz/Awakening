@@ -12,7 +12,7 @@ These hold everywhere in the game and in every pull request.
 
 1. No physical violence anywhere. Harm and conflict are verbal or emotional only. No input strikes, shoves or injures any being.
 2. Never show the Resonance meter as a number. Use the bindu-light, the world's look and its sound.
-3. The binaural / isochronic ambient layer is on by default, with an opt-out in settings.
+3. The binaural / isochronic ambient layer is on by default, with an opt-out in settings. It plays inside generative music (soft pads and bells per scene mood, `Core/Music.cs` + `Audio/MusicVoice.cs`, own volume slider) and the scene's ambience, never alone. Each breath in and out (hold B) plays a soft tone, never a breathing sound.
 4. The flat PC game must run on integrated graphics. Every feature is budgeted against the "Integrated GPU" quality tier first.
 
 ## First-time setup (Windows or macOS)
@@ -130,5 +130,4 @@ Rules are engine-free in `Core/Sanctuary/` (`SanctuarySession`, tuning, content)
 
 - Real art, the bindu-light's final look (white, warm, enveloping), and UI Toolkit screens to replace the IMGUI placeholders.
 - Lives 3 to 7 and the Bindu are greybox: primitives, toasts and dialog panels, no art or voice yet. The Bindu's yantra is a stand-in until the Sri Yantra work (PR 11) lands. Visiting the shore mid-chapter restarts that chapter on return.
-- Sound in the title and Akashic review scenes.
 - OpenXR and a VR camera rig (late 2027 to 2028).

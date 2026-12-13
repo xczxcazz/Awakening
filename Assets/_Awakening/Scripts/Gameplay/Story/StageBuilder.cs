@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Awakening.Core.Story;
 using Awakening.Gameplay.HorizonSanctuary;
 using UnityEngine;
@@ -18,11 +18,16 @@ namespace Awakening.Gameplay.Story
             public Bounds Area;
             /// <summary>Camera clear colour (the sky).</summary>
             public Color Sky;
+            /// <summary>The set's own fog: the director hands it to an AtmosphereProfile, or the Resonance feedback
+            /// repaints every scene in the Marketplace's daylight beige (Mike's white-out in Lena's survey, Dec 13).</summary>
+            public Color FogColor;
+            public float FogEnd;
             /// <summary>Small lights that drift (Echo Square's voices, motes); the director bobs them.</summary>
             public readonly List<Transform> Drifters = new List<Transform>();
         }
 
         static Material s_lit, s_add;
+        static Result s_result;
         static Texture s_disc;
 
         public static Result Build(StageSet set, Transform root, Material lit, Material additive)
@@ -31,6 +36,7 @@ namespace Awakening.Gameplay.Story
             s_add = SanctuaryArt.OrAdditive(additive);
             s_disc ??= SanctuaryArt.SoftDisc();
             var r = new Result();
+            s_result = r;
             switch (set)
             {
                 case StageSet.ObservatoryDome: Observatory(root, r); break;
@@ -49,7 +55,7 @@ namespace Awakening.Gameplay.Story
         {
             Light(new Color(0.55f, 0.62f, 0.9f), 0.35f, new Vector3(40f, -30f, 0f));
             Ambient(new Color(0.16f, 0.18f, 0.3f));
-            Fog(new Color(0.03f, 0.04f, 0.09f), 60f, 140f);
+            Fog(new Color(0.03f, 0.04f, 0.09f), 130f, 240f);
             r.Sky = new Color(0.02f, 0.03f, 0.08f);
             r.Area = new Bounds(new Vector3(0f, 6f, 6f), new Vector3(40f, 14f, 40f));
 
@@ -57,6 +63,20 @@ namespace Awakening.Gameplay.Story
             for (int i = 0; i < 28; i++)
             {
                 float a = i / 28f * Mathf.PI * 2f;
+                // The terrace side (towards the market, +z and the terrace marker at 7,7) stays open: a rail, no wall.
+                float deg = a * Mathf.Rad2Deg;
+                if (deg > 20f && deg < 120f)
+                {
+                    var rail = Solid(PrimitiveType.Cube, root, new Color(0.55f, 0.57f, 0.62f), new Vector3(Mathf.Cos(a) * 12f, 0.95f, Mathf.Sin(a) * 12f), new Vector3(2.8f, 0.08f, 0.08f));
+                    rail.transform.rotation = Quaternion.Euler(0f, -deg + 90f, 0f);
+                    // Invisible fence so nobody walks off the hill; it sits below the eye line and hides nothing.
+                    var fence = new GameObject("TerraceFence").AddComponent<BoxCollider>();
+                    fence.transform.SetParent(root, false);
+                    fence.transform.SetPositionAndRotation(new Vector3(Mathf.Cos(a) * 12f, 1f, Mathf.Sin(a) * 12f), Quaternion.Euler(0f, -deg + 90f, 0f));
+                    fence.size = new Vector3(2.8f, 2f, 0.3f);
+                    Solid(PrimitiveType.Cube, root, new Color(0.5f, 0.52f, 0.58f), new Vector3(Mathf.Cos(a) * 12f, 0.5f, Mathf.Sin(a) * 12f), new Vector3(0.08f, 1f, 0.08f));
+                    continue;
+                }
                 var wall = Solid(PrimitiveType.Cube, root, new Color(0.4f, 0.42f, 0.48f), new Vector3(Mathf.Cos(a) * 12f, 0.6f, Mathf.Sin(a) * 12f), new Vector3(2.8f, 1.2f, 0.3f));
                 wall.transform.rotation = Quaternion.Euler(0f, -a * Mathf.Rad2Deg + 90f, 0f);
                 if (i % 4 == 0)
@@ -71,12 +91,24 @@ namespace Awakening.Gameplay.Story
             Glow(root, new Color(0.35f, 0.6f, 1f, 0.7f), new Vector3(0f, 1.35f, 4.5f), 1.2f, face: false);
 
             Stars(root, r, 160, 80f, 7);
-            // The Lantern Market far below the hill: warm points beyond the terrace.
+            // The Lantern Market far below the hill, out past the open terrace. Far and big enough to clear the terrace
+            // edge from the embodied camera (Mike, Dec 13: from the body the market was hidden under the floor).
             var rng = new System.Random(3);
-            for (int i = 0; i < 70; i++)
+            Glow(root, new Color(1f, 0.6f, 0.3f, 0.22f), new Vector3(30f, -7.5f, 85f), 90f, face: false)
+                .transform.rotation = Quaternion.Euler(90f, 0f, 0f);   // the town's warm haze on the valley floor
+            for (int lane = 0; lane < 7; lane++)
             {
-                var p = new Vector3((float)rng.NextDouble() * 60f - 30f, -9f + (float)rng.NextDouble() * 2f, 26f + (float)rng.NextDouble() * 30f);
-                Glow(root, new Color(1f, 0.72f, 0.4f, 0.75f), p, 0.6f + (float)rng.NextDouble() * 0.8f);
+                // Lanes of stalls fanning out across the valley, lanterns strung along each.
+                float dist = 55f + lane * 9f;
+                int stalls = 14 + lane * 2;
+                for (int i = 0; i < stalls; i++)
+                {
+                    float a = Mathf.Lerp(25f, 115f, (i + (float)rng.NextDouble() * 0.6f) / stalls) * Mathf.Deg2Rad;
+                    float d = dist + (float)rng.NextDouble() * 4f;
+                    var p = new Vector3(Mathf.Cos(a) * d, -7f + (float)rng.NextDouble() * 1.5f, Mathf.Sin(a) * d);
+                    float warm = (float)rng.NextDouble();
+                    Glow(root, new Color(1f, 0.62f + 0.2f * warm, 0.3f + 0.2f * warm, 0.85f), p, 2.2f + (float)rng.NextDouble() * 2.2f);
+                }
             }
         }
 
@@ -267,11 +299,23 @@ namespace Awakening.Gameplay.Story
             RenderSettings.fogColor = c;
             RenderSettings.fogStartDistance = start;
             RenderSettings.fogEndDistance = end;
+            if (s_result != null)
+            {
+                s_result.FogColor = c;
+                s_result.FogEnd = end;
+            }
         }
 
         static GameObject Solid(PrimitiveType type, Transform parent, Color color, Vector3 pos, Vector3 scale, bool collider = true)
         {
             var go = SanctuaryArt.Primitive(type, parent, s_lit, color, pos, scale, keepCollider: collider);
+            if (collider && type == PrimitiveType.Cylinder)
+            {
+                // A cylinder's CapsuleCollider on a wide flat disc becomes a 12 m sphere, and a player standing inside
+                // it falls straight through (Lena's survey, Dec 13). Use the cylinder's own mesh instead.
+                UnityEngine.Object.DestroyImmediate(go.GetComponent<CapsuleCollider>());
+                go.AddComponent<MeshCollider>();
+            }
             var rend = go.GetComponent<Renderer>();
             rend.shadowCastingMode = scale.y > 0.3f ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
             return go;
@@ -301,6 +345,7 @@ namespace Awakening.Gameplay.Story
         {
             s_lit = s_add = null;
             s_disc = null;
+            s_result = null;
         }
     }
 }

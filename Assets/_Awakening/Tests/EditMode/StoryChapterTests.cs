@@ -222,5 +222,18 @@ namespace Awakening.Tests.EditMode
             CollectionAssert.Contains(all, PassageText.Flags.AmaKind);
             CollectionAssert.Contains(all, "banyan.everyone");
         }
+
+        [Test]
+        public void EveryGazeChoiceExplainsBothReadings()
+        {
+            // Mike, Dec 13: a choice by looking must say what each light means before anything is chosen.
+            foreach (var script in StoryChapters.All)
+                foreach (var step in script.Steps)
+                {
+                    if (step.Kind != StepKind.Gaze) continue;
+                    Assert.IsFalse(string.IsNullOrWhiteSpace(step.Left.Summary), script.Id + " left");
+                    Assert.IsFalse(string.IsNullOrWhiteSpace(step.Right.Summary), script.Id + " right");
+                }
+        }
     }
 }

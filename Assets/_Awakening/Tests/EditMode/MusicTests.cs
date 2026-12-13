@@ -94,5 +94,23 @@ namespace Awakening.Tests.EditMode
             Assert.AreEqual(MusicMood.Day, SoundHub.DefaultMood("Marketplace"));
             Assert.AreEqual(103.83f, t.ProfileFor("Stage").rootHz, 0.01f, "later scenes have a key even with an older tuning asset");
         }
+
+        [Test]
+        public void BreathRingTurnsDingOncePerTurn()
+        {
+            // Mike, Dec 13: an audible ding when the ring turns from in to out and back.
+            var turns = new List<SoundCue>();
+            float prev = 0f;
+            for (float t = 0.05f; t < 12.01f; t += 0.05f)
+            {
+                float phase = (t % 6f) / 6f;
+                if (CueLibrary.TryBreathTurn(prev, phase, out var cue)) turns.Add(cue);
+                prev = phase;
+            }
+            CollectionAssert.AreEqual(new[] { SoundCue.BreathTurnOut, SoundCue.BreathTurnIn, SoundCue.BreathTurnOut, SoundCue.BreathTurnIn }, turns);
+            Assert.IsFalse(CueLibrary.TryBreathTurn(0.2f, 0.25f, out _));
+            var tune = new AudioTuning();
+            Assert.Greater(CueLibrary.LevelFor(SoundCue.BreathTurnOut, tune), CueLibrary.LevelFor(SoundCue.BreathPaced, tune), "clearly heard");
+        }
     }
 }

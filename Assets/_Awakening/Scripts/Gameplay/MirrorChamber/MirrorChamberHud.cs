@@ -36,7 +36,19 @@ namespace Awakening.Gameplay.MirrorChamber
         GUIStyle _label, _labelSmall, _ringText;
         Texture2D _white;
 
-        void EnsureStyles()
+        float _lastPhase = -1f;
+
+        /// <summary>A ding at each turn of the guide ring, only while the ring is shown (Mike, Dec 13).</summary>
+        void Update()
+        {
+            if (WorldTime.Paused || !BreathVisible) { _lastPhase = -1f; return; }
+            float phase = BreathInput.PacingPhase01;
+            if (_lastPhase >= 0f && Awakening.Core.CueLibrary.TryBreathTurn(_lastPhase, phase, out var cue))
+                Awakening.Core.SoundHub.Play(cue);
+            _lastPhase = phase;
+        }
+
+                void EnsureStyles()
         {
             if (_label != null) return;
             _label = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 16, wordWrap = true, fontStyle = FontStyle.Italic };

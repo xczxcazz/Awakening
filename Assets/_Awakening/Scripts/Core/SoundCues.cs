@@ -29,6 +29,10 @@ namespace Awakening.Core
         Sparkle,
         /// <summary>Crossing a threshold (through the mirror, into the hall): a long rising harmonic arpeggio.</summary>
         Threshold,
+        /// <summary>The breath ring turns from in to out: one clear, bright ding (Mike, Dec 13: make the turn audible).</summary>
+        BreathTurnOut,
+        /// <summary>The breath ring turns from out to in: the same ding a fourth lower, so the two turns are told apart.</summary>
+        BreathTurnIn,
     }
 
     /// <summary>One sine partial of a cue: frequency as a ratio to the scene root, with a simple attack/decay envelope.</summary>
@@ -165,6 +169,18 @@ namespace Awakening.Core
                 new CueNote(6f, 0.28f, 1.2f, 0.6f, 3.2f, 0.5f),
                 new CueNote(8f, 0.3f, 1.4f, 0.6f, 3.0f, 0f),
             },
+            // BreathTurnOut: a struck bell, the octave above the melody's range with a faint upper partial.
+            new[]
+            {
+                new CueNote(8f, 0.6f, 0.0f, 0.005f, 1.3f, 0f),
+                new CueNote(16f, 0.12f, 0.0f, 0.005f, 0.5f, 0f),
+            },
+            // BreathTurnIn: the same bell a fourth lower.
+            new[]
+            {
+                new CueNote(6f, 0.6f, 0.0f, 0.005f, 1.3f, 0f),
+                new CueNote(12f, 0.12f, 0.0f, 0.005f, 0.5f, 0f),
+            },
         };
 
         public static CueNote[] Notes(SoundCue cue) => Cues[(int)cue];
@@ -193,6 +209,18 @@ namespace Awakening.Core
             }
         }
 
+        /// <summary>
+        /// The breath guide's turns from its pacing phase (0..1, in for the first half, out for the second) on two
+        /// frames in a row: crossing the middle is the turn to breathing out, wrapping round is the turn back in.
+        /// </summary>
+        public static bool TryBreathTurn(float previousPhase01, float phase01, out SoundCue cue)
+        {
+            if (previousPhase01 < 0.5f && phase01 >= 0.5f) { cue = SoundCue.BreathTurnOut; return true; }
+            if (phase01 < previousPhase01 && previousPhase01 - phase01 > 0.5f) { cue = SoundCue.BreathTurnIn; return true; }
+            cue = default;
+            return false;
+        }
+
         /// <summary>Level multiplier for a cue from the tuning (reactive and breath cues sit lower).</summary>
         public static float LevelFor(SoundCue cue, AudioTuning t)
         {
@@ -208,6 +236,9 @@ namespace Awakening.Core
                     return t.cueLevel * t.breathToneScale;
                 case SoundCue.ThoughtStirs:
                     return t.cueLevel * t.reactiveCueScale;
+                case SoundCue.BreathTurnOut:
+                case SoundCue.BreathTurnIn:
+                    return t.cueLevel * t.breathTurnScale;
                 default:
                     return t.cueLevel;
             }

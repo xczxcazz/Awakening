@@ -151,15 +151,17 @@ namespace Awakening.Core.Story
                 new StoryStep
                 {
                     Kind = StepKind.Gaze,
-                    Intro = "The sky holds two readings at once.",
+                    Intro = "The sky holds two readings of what you saw tonight. Look at each light to hear it, then choose the one you will live in.",
                     Left = new GazeOption
                     {
-                        Title = "The story of chance", Colour = 0x9fb4d9, Flag = "stories.chance",
+                        Title = "The story of chance", Colour = 0x9fb4d9,
+                        Summary = "What you saw has an ordinary cause you haven't found yet. A universe that holds us by chance, and is no less beautiful for it.", Flag = "stories.chance",
                         Ending = new[] { "The stars sharpen into precise, quiet points.", "A universe that happens to hold us, and is beautiful anyway.", "Lena watches until the sky goes pale." },
                     },
                     Right = new GazeOption
                     {
-                        Title = "The story of connection", Colour = 0xffe2b0, Flag = "stories.connection",
+                        Title = "The story of connection", Colour = 0xffe2b0,
+                        Summary = "What you saw is real: one field of awareness joining every star and every person in the market below.", Flag = "stories.connection",
                         Ending = new[] { "Threads of warm light run between every star and every window below.", "One field, held together by something that feels like love.", "Lena watches until the sky goes pale." },
                     },
                 },

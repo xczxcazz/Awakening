@@ -90,6 +90,8 @@ namespace Awakening.Core
         public int maxConcurrentCueNotes = 24;
         /// <summary>Tones on each breath in and out (hold B). Soft, but clearly there: Mike asked for a pleasant tone (Dec 13).</summary>
         public float breathToneScale = 0.55f;
+        /// <summary>Breath turn dings (ring turns in to out and back) relative to cueLevel: clearly heard, short.</summary>
+        public float breathTurnScale = 0.7f;
 
         // ----- Music (generative pads and bell melody under the tone layer; Mike, Dec 13: like the Expand app) -----
 

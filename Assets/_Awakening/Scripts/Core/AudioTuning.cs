@@ -94,9 +94,9 @@ namespace Awakening.Core
         // ----- Music (generative pads and bell melody under the tone layer; Mike, Dec 13: like the Expand app) -----
 
         /// <summary>Pad level (four slow voices walking the mood's chord loop).</summary>
-        public float musicPadLevel = 0.03f;
+        public float musicPadLevel = 0.06f;
         /// <summary>Bell melody level.</summary>
-        public float musicMelodyLevel = 0.05f;
+        public float musicMelodyLevel = 0.1f;
         /// <summary>Pad low-pass, Hz: warm, never bright.</summary>
         public float musicPadCutoffHz = 1400f;
         /// <summary>Seconds for the pad to crossfade to a new chord.</summary>

@@ -41,7 +41,7 @@ namespace Awakening.Core
         /// <summary>Volume of the harmonic bed, world ambience and cues, 0..1.</summary>
         public float soundscapeVolume = 1f;
         /// <summary>Volume of the generative music (pads and bells), 0..1.</summary>
-        public float musicVolume = 0.8f;
+        public float musicVolume = 1f;
         /// <summary>Set once the player has answered the first-launch "headphones or speakers" card.</summary>
         public bool listeningPromptSeen;
         /// <summary>Scales static, aberration, FOV change and dissonance, 0..1. At 0 the bindu-light still shows the band.</summary>

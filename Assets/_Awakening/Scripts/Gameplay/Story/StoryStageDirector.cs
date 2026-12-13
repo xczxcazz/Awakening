@@ -169,6 +169,7 @@ namespace Awakening.Gameplay.Story
             _stage.SetParent(transform, false);
             _set = StageBuilder.Build(script.Set, _stage, greyboxMaterial, additiveMaterial);
             _rig.Camera.backgroundColor = _set.Sky;
+            _rig.Camera.farClipPlane = Mathf.Max(150f, _set.FogEnd);   // the survey's market sits ~130 m out
             // The set's own palette for the Resonance feedback (fog colour and distance, sky). Without it the feedback
             // paints every set in the Marketplace's daylight beige: Lena's night observatory went white (Dec 13).
             var atmos = gameObject.AddComponent<AtmosphereProfile>();

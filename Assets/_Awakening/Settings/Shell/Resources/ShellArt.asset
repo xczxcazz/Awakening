@@ -14,3 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Awakening.Gameplay::Awakening.Gameplay.Journey.ShellArt
   additive: {fileID: 2100000, guid: 1a2dc333420c6c64c8a2aa16ca2de821, type: 2}
   greybox: {fileID: 2100000, guid: 754b8f7c3dcff7746a3336234cd9db2e, type: 2}
+  tuning: {fileID: 11400000, guid: d2e996bb4829d584fb0c551a333188d9, type: 2}

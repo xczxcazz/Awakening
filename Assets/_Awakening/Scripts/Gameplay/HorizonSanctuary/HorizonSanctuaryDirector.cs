@@ -32,7 +32,7 @@ namespace Awakening.Gameplay.HorizonSanctuary
         [Header("Tuning")]
         [SerializeField] ResonanceTuningAsset tuning;
         [SerializeField] SanctuaryTuning sanctuary = new SanctuaryTuning();
-        [Tooltip("Which life's loved one to meet (1..7). Only Life 1 (Nani) is written so far.")]
+        [Tooltip("Which life's loved one to meet (1..7) when the scene is opened on its own. In a journey the current life decides.")]
         [SerializeField, Range(1, 7)] int life = 1;
 
         // Layout (metres). The sea is +z; the shore runs along x.
@@ -75,7 +75,9 @@ namespace Awakening.Gameplay.HorizonSanctuary
         void Awake()
         {
             _block = new MaterialPropertyBlock();
-            _content = SanctuaryContent.ForLife(life);
+            // In a journey, meet the loved one of the life being lived; opened on its own, the Inspector's choice.
+            var journey = Journey.JourneyDirector.Instance;
+            _content = SanctuaryContent.ForLife(journey != null ? journey.Save.life : life);
             _leave = new HoldGesture(sanctuary.leaveHoldSeconds);
             _disc = SanctuaryArt.SoftDisc();
 

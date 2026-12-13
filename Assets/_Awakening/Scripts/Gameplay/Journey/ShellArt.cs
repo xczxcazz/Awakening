@@ -16,6 +16,8 @@ namespace Awakening.Gameplay.Journey
         public Material additive;
         [Tooltip("URP Simple Lit (M_Greybox).")]
         public Material greybox;
+        [Tooltip("Resonance tuning for scenes that build themselves (Stage, Bindu).")]
+        public ResonanceTuningAsset tuning;
 
         static ShellArt s_loaded;
         static bool s_tried;

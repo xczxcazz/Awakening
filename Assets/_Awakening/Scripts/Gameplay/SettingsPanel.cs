@@ -30,7 +30,10 @@ namespace Awakening.Gameplay
             p.toneLayerVolume = GUILayout.HorizontalSlider(p.toneLayerVolume, 0f, 1f);
             GUI.enabled = true;
 
-            GUILayout.Label("Music and ambience volume", label);
+            GUILayout.Label("Music volume", label);
+            p.musicVolume = GUILayout.HorizontalSlider(p.musicVolume, 0f, 1f);
+
+            GUILayout.Label("Ambience and sound cues volume", label);
             p.soundscapeVolume = GUILayout.HorizontalSlider(p.soundscapeVolume, 0f, 1f);
 
             GUILayout.Label("Feedback intensity (static, narrowing, dissonance)", label);

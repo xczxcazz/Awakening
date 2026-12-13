@@ -123,6 +123,16 @@ namespace Awakening.Gameplay.Journey
 
         void OnPassageDone()
         {
+            if (Save.step == JourneyStep.Ending)
+            {
+                // The whole journey is complete. Saved as Complete, so Continue opens the Bindu to rest in.
+                JourneyFlow.Advance(Save);
+                SaveStore.Write(Save);
+                _leaving = true;
+                Destroy(gameObject);
+                SceneManager.LoadScene(GameScenes.Title);
+                return;
+            }
             if (Save.step == JourneyStep.ToBeContinued)
             {
                 // Nothing more to play yet: back to the title, where Continue will pick up once the next life is written.
@@ -142,6 +152,10 @@ namespace Awakening.Gameplay.Journey
             JourneyStep.Review => PassageMood.Light,
             JourneyStep.Sanctuary => PassageMood.Light,
             JourneyStep.Rebirth => PassageMood.Light,
+            JourneyStep.Bindu => PassageMood.Light,
+            JourneyStep.Lantern => PassageMood.Light,
+            JourneyStep.Ending => PassageMood.Light,
+            JourneyStep.Complete => PassageMood.Light,
             _ => PassageMood.Night,
         };
 

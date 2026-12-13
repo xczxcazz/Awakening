@@ -53,15 +53,41 @@ namespace Awakening.Tests
         }
 
         [Test]
-        public void UnwrittenNextLifeWaitsAndResumesOnceWritten()
+        public void AllSevenLivesPlayThroughToTheBindu()
         {
-            var s = new GameSave { life = 2, step = JourneyStep.Sanctuary };
-            Assert.IsFalse(LifeCatalog.Get(3).Playable, "update this test when Life 3 gains chapters");
+            var s = JourneyFlow.NewJourney();
+            var shores = new List<int>();
+            var lives = new List<int>();
+            for (int guard = 0; guard < 200 && s.step != JourneyStep.Complete; guard++)
+            {
+                Assert.AreNotEqual(JourneyStep.ToBeContinued, s.step, "every life is written now");
+                if (s.step == JourneyStep.LifeOpening) lives.Add(s.life);
+                if (s.step == JourneyStep.Sanctuary) shores.Add(s.life);
+                if (JourneyFlow.IsSceneStep(s.step)) Assert.IsNotNull(JourneyFlow.SceneFor(s), s.step + " in life " + s.life);
+                JourneyFlow.Advance(s);
+            }
+            Assert.AreEqual(JourneyStep.Complete, s.step);
+            CollectionAssert.AreEqual(new[] { 1, 2, 3, 4, 5, 6, 7 }, lives);
+            CollectionAssert.AreEqual(new[] { 1, 2, 4, 5, 7 }, shores, "lives with a loved one written for the shore");
+            Assert.AreEqual(GameScenes.BinduSingularity, JourneyFlow.SceneFor(s), "Continue after the ending opens the Bindu");
             JourneyFlow.Advance(s);
-            Assert.AreEqual(JourneyStep.ToBeContinued, s.step);
-            Assert.AreEqual(2, s.life, "the finished life stays current while waiting");
-            JourneyFlow.Advance(s);
-            Assert.AreEqual(JourneyStep.ToBeContinued, s.step);
+            Assert.AreEqual(JourneyStep.Complete, s.step, "complete stays complete");
+            Assert.AreEqual(7, s.records.Count);
+        }
+
+        [Test]
+        public void TheLastLifeGoesToTheBinduThenTheLanternThenTheEnding()
+        {
+            var s = new GameSave { life = 7, step = JourneyStep.Sanctuary };
+            var steps = new List<JourneyStep>();
+            for (int i = 0; i < 4; i++)
+            {
+                JourneyFlow.Advance(s);
+                steps.Add(s.step);
+            }
+            CollectionAssert.AreEqual(new[] { JourneyStep.Bindu, JourneyStep.Lantern, JourneyStep.Ending, JourneyStep.Complete }, steps);
+            s.step = JourneyStep.Lantern;
+            StringAssert.Contains("You are the Lantern", string.Join(" ", PassageText.Lines(s)));
         }
 
         [Test]
@@ -128,10 +154,13 @@ namespace Awakening.Tests
             JourneyFlow.Sanitize(bad);
             Assert.AreEqual(0, bad.chapter);
 
-            var unwritten = new GameSave { life = 4, step = JourneyStep.Chapter };
-            JourneyFlow.Sanitize(unwritten);
-            Assert.AreEqual(JourneyStep.ToBeContinued, unwritten.step);
-            Assert.AreEqual(3, unwritten.life);
+            var oldWait = new GameSave { life = 2, step = JourneyStep.ToBeContinued };
+            JourneyFlow.Sanitize(oldWait);
+            Assert.AreEqual(JourneyStep.Rebirth, oldWait.step, "a save waiting for Life 3 moves on now Life 3 is written");
+
+            var strayBindu = new GameSave { life = 3, step = JourneyStep.Bindu };
+            JourneyFlow.Sanitize(strayBindu);
+            Assert.AreEqual(JourneyStep.Rebirth, strayBindu.step, "the Bindu comes only after the seventh life");
 
             var good = JourneyFlow.NewJourney();
             Assert.IsFalse(JourneyFlow.Sanitize(good));
@@ -220,7 +249,11 @@ namespace Awakening.Tests
         {
             foreach (JourneyStep step in System.Enum.GetValues(typeof(JourneyStep)))
             for (int life = 1; life <= LifeCatalog.LifeCount; life++)
-            foreach (var flags in new[] { new string[0], new[] { PassageText.Flags.TeoPatient }, new[] { PassageText.Flags.TeoUntangled, PassageText.Flags.VisitedSanctuary } })
+            foreach (var flags in new[] { new string[0], new[] { PassageText.Flags.TeoPatient }, new[] { PassageText.Flags.TeoUntangled, PassageText.Flags.VisitedSanctuary },
+                new[] { PassageText.Flags.LenaLanterns, PassageText.Flags.LenaIDontKnow, PassageText.Flags.SolBridge, PassageText.Flags.SolListened, PassageText.Flags.SolBoundary,
+                    PassageText.Flags.AmaKind, PassageText.Flags.AmaHonest, PassageText.Flags.BanyanEveryone, PassageText.Flags.NaniKite, PassageText.Flags.NaniTeo },
+                new[] { PassageText.Flags.LenaDarkNight, PassageText.Flags.AmaContempt },
+                new[] { PassageText.Flags.LenaRelocate, PassageText.Flags.AmaSilent } })
             {
                 var s = new GameSave { life = life, step = step };
                 foreach (var f in flags) s.SetFlag(f);
@@ -304,6 +337,36 @@ namespace Awakening.Tests
         }
 
         [Test]
+        public void LaterLivesReviewsHoldTheSameRules()
+        {
+            var flagSets = new[]
+            {
+                new string[0],
+                new[] { PassageText.Flags.LenaIDontKnow, PassageText.Flags.LenaLanterns, PassageText.Flags.StoriesConnection, PassageText.Flags.SolListened, PassageText.Flags.SolBridge,
+                    PassageText.Flags.AmaHonest, PassageText.Flags.AmaKind, PassageText.Flags.BanyanBlossom },
+                new[] { PassageText.Flags.LenaDarkNight, PassageText.Flags.StoriesChance, PassageText.Flags.AmaContempt },
+            };
+            for (int life = 3; life <= LifeCatalog.LifeCount; life++)
+            foreach (var flags in flagSets)
+            {
+                var s = new GameSave { life = life, step = JourneyStep.Review };
+                var r = new LifeRecord { life = life, unrepairedHarms = 1 };
+                r.flags.AddRange(flags);
+                s.records.Add(r);
+                var moments = AkashicReview.For(s);
+                Assert.LessOrEqual(moments.Length, 5, "life " + life);
+                Assert.Greater(moments.Length, 2, "life " + life);
+                foreach (var m in moments)
+                foreach (var line in m.Lines)
+                {
+                    foreach (char c in line) Assert.IsFalse(char.IsDigit(c), line);
+                    foreach (var word in new[] { "fail", "wrong", "bad ", "punish", "score" })
+                        StringAssert.DoesNotContain(word, line.ToLowerInvariant(), line);
+                }
+            }
+        }
+
+        [Test]
         public void ReviewWorksWithoutARecord()
         {
             Assert.IsNotEmpty(AkashicReview.For(new GameSave { step = JourneyStep.Review }));
@@ -316,21 +379,18 @@ namespace Awakening.Tests
     public class LifeTwoTests
     {
         [Test]
-        public void LifeTwoEndsWithAClearEndOfDemoCardNotALoop()
+        public void LifeTwoVisitsTheShoreThenLenaBegins()
         {
             var s = new GameSave { life = 2, step = JourneyStep.Chapter };
             var steps = new List<JourneyStep>();
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 6; i++)
             {
                 JourneyFlow.Advance(s);
                 steps.Add(s.step);
             }
-            CollectionAssert.AreEqual(new[] { JourneyStep.LifeClosing, JourneyStep.Release, JourneyStep.Review, JourneyStep.ToBeContinued }, steps,
-                "Mira's loved one is not written yet, so the shore is skipped between lives");
-            var lines = string.Join(" ", PassageText.Lines(s));
-            StringAssert.Contains("Kai's and Mira's lives", lines);
-            StringAssert.Contains("Lena", lines);
-            Assert.AreEqual("End of the demo, for now", PassageText.Heading(s));
+            CollectionAssert.AreEqual(new[] { JourneyStep.LifeClosing, JourneyStep.Release, JourneyStep.Review, JourneyStep.Sanctuary, JourneyStep.Rebirth, JourneyStep.LifeOpening }, steps);
+            Assert.AreEqual(3, s.life);
+            StringAssert.Contains("Lena", string.Join(" ", PassageText.Lines(s)));
         }
 
         [Test]

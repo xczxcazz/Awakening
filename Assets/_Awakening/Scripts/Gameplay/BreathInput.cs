@@ -21,6 +21,8 @@ namespace Awakening.Gameplay
         public static BreathQuality LastQuality { get; private set; }
         /// <summary>Raised after every completed cycle with its score (None when off pace). Scenes use it to pace their own beats.</summary>
         public static event System.Action<BreathQuality> CycleCompleted;
+        /// <summary>B pressed (breathing in) and released (breathing out). The soundscape plays a soft tone on each.</summary>
+        public static event System.Action InhaleStarted, ExhaleStarted;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -29,6 +31,8 @@ namespace Awakening.Gameplay
             PacingPhase01 = 0f;
             LastQuality = BreathQuality.None;
             CycleCompleted = null;
+            InhaleStarted = null;
+            ExhaleStarted = null;
         }
 
         void Update()
@@ -51,11 +55,13 @@ namespace Awakening.Gameplay
                         if (_phase == Phase.Exhaling) Complete(model, _exhaleStart - _inhaleStart, now - _exhaleStart);
                         _phase = Phase.Inhaling;
                         _inhaleStart = now;
+                        InhaleStarted?.Invoke();
                     }
                     else if (!held && _wasHeld && _phase == Phase.Inhaling)
                     {
                         _phase = Phase.Exhaling;
                         _exhaleStart = now;
+                        ExhaleStarted?.Invoke();
                     }
                     // A cycle left hanging for twice the target length is abandoned.
                     if (_phase == Phase.Exhaling && now - _exhaleStart > cycle * 2f) _phase = Phase.Idle;
@@ -68,6 +74,7 @@ namespace Awakening.Gameplay
                         float len = now - _lastPress;
                         if (len < cycle * 2f) Complete(model, len * 0.41f, len * 0.59f);
                         _lastPress = now;
+                        InhaleStarted?.Invoke();
                     }
                     model.Breathing = now - _lastPress < cycle * 1.5f;
                     break;

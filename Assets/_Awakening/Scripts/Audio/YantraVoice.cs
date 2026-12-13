@@ -23,6 +23,21 @@ namespace Awakening.Audio
 
         YantraMotif _motif;
 
+        // After SubsystemRegistration, when YantraMotif clears its event, so this subscription survives.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
+        static void Register()
+        {
+            YantraMotif.Built -= OnMotifBuilt;
+            YantraMotif.Built += OnMotifBuilt;
+        }
+
+        /// <summary>Finale motifs sing; background motifs stay silent (the scene's soundscape carries them).</summary>
+        static void OnMotifBuilt(YantraMotif motif)
+        {
+            if (motif.CurrentMode == YantraMotif.Mode.Finale && !motif.TryGetComponent(out YantraVoice _))
+                motif.gameObject.AddComponent<YantraVoice>();
+        }
+
         // Main thread -> audio thread.
         readonly float[] _targetGain = new float[SriYantra.CircuitCount];
         readonly float[] _targetRatio = new float[SriYantra.CircuitCount];

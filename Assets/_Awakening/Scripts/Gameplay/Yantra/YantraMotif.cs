@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Awakening.Core.Yantra;
 using Awakening.Gameplay.HorizonSanctuary;
@@ -39,6 +40,16 @@ namespace Awakening.Gameplay.Yantra
         public float Approach01 { get; set; }
         /// <summary>Overrides Resonance, for title screens and previews with no ResonanceSystem. Negative = use Resonance.</summary>
         public float ResonanceOverride01 { get; set; } = -1f;
+
+        /// <summary>Overall brightness, e.g. swelling with the breath in the finale.</summary>
+        public float Intensity { get => intensity; set => intensity = Mathf.Max(0f, value); }
+        public Mode CurrentMode => mode;
+
+        /// <summary>Raised when a motif has built its mesh. The audio assembly listens to give finale motifs a voice.</summary>
+        public static event Action<YantraMotif> Built;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => Built = null; // Fast Enter Play Mode keeps statics between plays
 
         /// <summary>This frame's circuit light, for the yantra voice and anything else that follows the figure.</summary>
         public YantraGlow Glow { get; private set; }
@@ -130,6 +141,7 @@ namespace Awakening.Gameplay.Yantra
             _mesh.bounds = new Bounds(Vector3.zero, new Vector3(e * 2f, e * 2f, 0.1f));
             filter.sharedMesh = _mesh;
             _lastDistort = -1f; // force the first colour write
+            Built?.Invoke(this);
         }
 
         void AddQuad(List<Vector3> v, List<Vector2> uv, List<int> t, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, int circuit, bool lineUv)

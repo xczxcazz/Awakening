@@ -45,6 +45,53 @@ namespace Awakening.Tests
         }
 
         [Test]
+        public void AllEighteenTriplePoints_MeetExactly()
+        {
+            Assert.AreEqual(18, SriYantra.Concurrencies.Length);
+            foreach (var c in SriYantra.Concurrencies)
+            {
+                var p = Intersect(SriYantra.Line(c[0].tri, c[0].side), SriYantra.Line(c[1].tri, c[1].side));
+                var third = SriYantra.Line(c[2].tri, c[2].side);
+                Assert.Less(DistanceToLine(p, third), 2e-6, $"{c[0]} {c[1]} {c[2]}");
+                Assert.IsTrue(WithinSegment(p, third), "the meeting point lies on the third side, not on its extension");
+            }
+        }
+
+        [Test]
+        public void InnerBaseCorners_SitOnTheSidesAroundThem()
+        {
+            foreach (var c in SriYantra.CornerContacts)
+            {
+                var t = SriYantra.Triangles[c.tri];
+                var corner = c.right ? t.Right : t.Left;
+                var line = SriYantra.Line(c.onTri, c.onSide);
+                Assert.Less(DistanceToLine(corner, line), 2e-6);
+                Assert.IsTrue(WithinSegment(corner, line));
+            }
+        }
+
+        static YPoint Intersect((YPoint a, YPoint b) l1, (YPoint a, YPoint b) l2)
+        {
+            double rx = l1.b.x - l1.a.x, ry = l1.b.y - l1.a.y, sx = l2.b.x - l2.a.x, sy = l2.b.y - l2.a.y;
+            double den = rx * sy - ry * sx;
+            double t = ((l2.a.x - l1.a.x) * sy - (l2.a.y - l1.a.y) * sx) / den;
+            return new YPoint((float)(l1.a.x + t * rx), (float)(l1.a.y + t * ry));
+        }
+
+        static double DistanceToLine(YPoint p, (YPoint a, YPoint b) l)
+        {
+            double rx = l.b.x - l.a.x, ry = l.b.y - l.a.y;
+            return Math.Abs((p.x - l.a.x) * ry - (p.y - l.a.y) * rx) / Math.Sqrt(rx * rx + ry * ry);
+        }
+
+        static bool WithinSegment(YPoint p, (YPoint a, YPoint b) l)
+        {
+            double rx = l.b.x - l.a.x, ry = l.b.y - l.a.y;
+            double t = ((p.x - l.a.x) * rx + (p.y - l.a.y) * ry) / (rx * rx + ry * ry);
+            return t > -1e-5 && t < 1 + 1e-5;
+        }
+
+        [Test]
         public void BinduSitsInsideTheInnermostTriangle()
         {
             var b = SriYantra.Bindu;

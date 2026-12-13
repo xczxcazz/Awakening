@@ -1,9 +1,11 @@
 using System.Collections.Generic;
 using Awakening.Core;
 using Awakening.Core.Journey;
+using Awakening.Core.Yantra;
 using Awakening.Gameplay.HorizonSanctuary;
 using Awakening.Gameplay.Journey;
 using Awakening.Gameplay.MirrorChamber;
+using Awakening.Gameplay.Yantra;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -17,7 +19,7 @@ namespace Awakening.Gameplay.Story
     ///
     /// After the ending (JourneyStep.Complete) Continue opens this scene for free practice: everything is lit and
     /// nothing ends; Esc opens the menu. No numbers, no gate: the Bindu is reached by breathing, never by score.
-    /// Budget: line meshes for the yantra, a few dozen additive quads, no lights needed.
+    /// Budget: one mesh for the yantra (exact Sri Yantra, YantraMotif), a few dozen additive quads, no lights needed.
     /// </summary>
     public sealed class BinduDirector : MonoBehaviour
     {
@@ -35,7 +37,7 @@ namespace Awakening.Gameplay.Story
 
         Camera _cam;
         MirrorChamberHud _hud;
-        YantraArt.Layers _yantra;
+        YantraMotif _yantra;
         Transform _bindu;
         Renderer _core, _edge;
         readonly List<Renderer> _lifeLights = new List<Renderer>();
@@ -156,7 +158,9 @@ namespace Awakening.Gameplay.Story
         void Build()
         {
             var disc = SanctuaryArt.SoftDisc();
-            _yantra = YantraArt.Build(transform, _add, YantraRadius, new Color(1f, 0.8f, 0.48f, 0.5f));
+            // The exact Sri Yantra (Core/Yantra): circuits light outside in, one per life, the bindu last.
+            _yantra = YantraMotif.Create(transform, YantraMotif.Mode.Finale, YantraRadius, _add);
+            _yantra.Approach01 = _free ? 1f : 1f / SriYantra.CircuitCount;
 
             _bindu = new GameObject("BinduPoint").transform;
             _bindu.SetParent(transform, false);
@@ -232,9 +236,13 @@ namespace Awakening.Gameplay.Story
             _cam.transform.SetPositionAndRotation(new Vector3(sway, Mathf.Sin(_t * 0.11f) * 0.15f, _camZ), Quaternion.Euler(0f, 0f, Mathf.Sin(_t * 0.07f) * 1.5f));
 
             // The yantra turns very slowly and brightens with each breath; the bindu pulses with the breath.
-            _yantra.Root.localRotation = Quaternion.Euler(0f, 0f, _t * 0.6f);
-            float glow = 0.35f + 0.15f * (_lit / (float)ChakraColours.Length) + 0.25f * _breathFill;
-            YantraArt.Tint(_yantra, new Color(1f, 0.8f, 0.48f, glow));
+            // Circuit 0 (the square) is lit on arrival, each lit life lights the next circuit inward (Life N =
+            // circuit N), and the bindu lights as awareness comes to rest. Resonance can only add light.
+            _yantra.transform.localRotation = Quaternion.Euler(0f, 0f, _t * 0.6f);
+            int circuits = 1 + _lit + (_endT >= 0f ? 1 : 0);
+            float approach = _free ? 1f : circuits / (float)SriYantra.CircuitCount;
+            _yantra.Approach01 = Mathf.MoveTowards(_yantra.Approach01, approach, dt * 0.08f);
+            _yantra.Intensity = 0.75f + 0.1f * (_lit / (float)ChakraColours.Length) + 0.3f * _breathFill;
             float pulse = 1f + 0.12f * _breathFill + 0.04f * Mathf.Sin(_t * 1.3f);
             _bindu.localScale = Vector3.one * pulse;
             for (int i = 0; i < _lifeLights.Count; i++)

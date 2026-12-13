@@ -18,11 +18,16 @@ namespace Awakening.Gameplay.Story
             public Bounds Area;
             /// <summary>Camera clear colour (the sky).</summary>
             public Color Sky;
+            /// <summary>The set's own fog: the director hands it to an AtmosphereProfile, or the Resonance feedback
+            /// repaints every scene in the Marketplace's daylight beige (Mike's white-out in Lena's survey, Dec 13).</summary>
+            public Color FogColor;
+            public float FogEnd;
             /// <summary>Small lights that drift (Echo Square's voices, motes); the director bobs them.</summary>
             public readonly List<Transform> Drifters = new List<Transform>();
         }
 
         static Material s_lit, s_add;
+        static Result s_result;
         static Texture s_disc;
 
         public static Result Build(StageSet set, Transform root, Material lit, Material additive)
@@ -31,6 +36,7 @@ namespace Awakening.Gameplay.Story
             s_add = SanctuaryArt.OrAdditive(additive);
             s_disc ??= SanctuaryArt.SoftDisc();
             var r = new Result();
+            s_result = r;
             switch (set)
             {
                 case StageSet.ObservatoryDome: Observatory(root, r); break;
@@ -49,7 +55,7 @@ namespace Awakening.Gameplay.Story
         {
             Light(new Color(0.55f, 0.62f, 0.9f), 0.35f, new Vector3(40f, -30f, 0f));
             Ambient(new Color(0.16f, 0.18f, 0.3f));
-            Fog(new Color(0.03f, 0.04f, 0.09f), 60f, 140f);
+            Fog(new Color(0.03f, 0.04f, 0.09f), 90f, 190f);
             r.Sky = new Color(0.02f, 0.03f, 0.08f);
             r.Area = new Bounds(new Vector3(0f, 6f, 6f), new Vector3(40f, 14f, 40f));
 
@@ -267,6 +273,11 @@ namespace Awakening.Gameplay.Story
             RenderSettings.fogColor = c;
             RenderSettings.fogStartDistance = start;
             RenderSettings.fogEndDistance = end;
+            if (s_result != null)
+            {
+                s_result.FogColor = c;
+                s_result.FogEnd = end;
+            }
         }
 
         static GameObject Solid(PrimitiveType type, Transform parent, Color color, Vector3 pos, Vector3 scale, bool collider = true)
@@ -301,6 +312,7 @@ namespace Awakening.Gameplay.Story
         {
             s_lit = s_add = null;
             s_disc = null;
+            s_result = null;
         }
     }
 }

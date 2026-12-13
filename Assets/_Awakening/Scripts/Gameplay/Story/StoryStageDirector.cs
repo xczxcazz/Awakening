@@ -169,8 +169,15 @@ namespace Awakening.Gameplay.Story
             _stage.SetParent(transform, false);
             _set = StageBuilder.Build(script.Set, _stage, greyboxMaterial, additiveMaterial);
             _rig.Camera.backgroundColor = _set.Sky;
+            // The set's own palette for the Resonance feedback (fog colour and distance, sky). Without it the feedback
+            // paints every set in the Marketplace's daylight beige: Lena's night observatory went white (Dec 13).
+            var atmos = gameObject.AddComponent<AtmosphereProfile>();
+            var grey = new Color(0.4f, 0.38f, 0.42f);
+            atmos.Set(Color.Lerp(_set.FogColor, grey, 0.35f), _set.FogColor, Color.Lerp(_set.FogColor, new Color(0.12f, 0.14f, 0.3f), 0.6f),
+                new Vector2(_set.FogEnd * 0.55f, _set.FogEnd));
             foreach (var d in _set.Drifters) _drifterHome.Add(d.position);
 
+            SetSound(script.Set);
             BuildPlayer();
             foreach (var b in script.Beings) BuildBeing(b);
             BuildMarkerAndLantern();
@@ -179,6 +186,7 @@ namespace Awakening.Gameplay.Story
             _runner = new ChapterRunner(script, knownFlags);
             _runner.StepStarted += OnStepStarted;
             _runner.FlagSet += JourneyDirector.SetFlag;
+            _runner.StepStarted += s => { if (s != null && s.Lantern) SoundHub.Play(SoundCue.Sparkle); };
             Queue(script.Title, 3.5f);
             OnStepStarted(_runner.Current);
         }
@@ -246,6 +254,21 @@ namespace Awakening.Gameplay.Story
             col.radius = 0.35f;
             _beings[b.Id] = being;
             if (b.HasKnot) _knots[b.Id] = MakeKnot(root.transform, KnotId(b.Id), b.KnotTitle ?? "Beneath the knot", b.KnotDistress, knotHeight);
+        }
+
+        void SetSound(StageSet set)
+        {
+            MusicMood mood; float bed;
+            switch (set)
+            {
+                case StageSet.ObservatoryDome: mood = MusicMood.Night; bed = 0.12f; break;   // wind over the dome
+                case StageSet.CouncilChamber: mood = MusicMood.Day; bed = 0.4f; break;       // a murmuring room
+                case StageSet.CareRoom: mood = MusicMood.Tender; bed = 0.12f; break;         // a quiet room
+                case StageSet.EchoSquare: mood = MusicMood.Night; bed = 1f; break;           // the city's chatter
+                case StageSet.BanyanMarket: mood = MusicMood.Day; bed = 0.7f; break;         // the market below the leaves
+                default: mood = MusicMood.Tender; bed = 0.3f; break;                         // the garden at dawn
+            }
+            SoundHub.SetScene(gameObject.scene.name, mood, bed);
         }
 
         string KnotId(string beingId) => "knot/" + _script.Id + "/" + beingId;
@@ -340,6 +363,7 @@ namespace Awakening.Gameplay.Story
             if (!string.IsNullOrEmpty(step.Intro)) Queue(step.Intro, 5f);
             _marker.gameObject.SetActive(step.Kind == StepKind.Reach);
             if (step.Kind == StepKind.Reach) _marker.position = new Vector3(step.X, 0f, step.Z);
+            if (_runner.Index > 0 && step.Kind == StepKind.Reach) SoundHub.Play(SoundCue.Sparkle);
             bool gaze = step.Kind == StepKind.Gaze;
             _gazeLeft.gameObject.SetActive(gaze);
             _gazeRight.gameObject.SetActive(gaze);
@@ -355,6 +379,7 @@ namespace Awakening.Gameplay.Story
 
         void Finish()
         {
+            SoundHub.Play(SoundCue.Release);
             _marker.gameObject.SetActive(false);
             _doneT = 0f;
         }
@@ -562,6 +587,7 @@ namespace Awakening.Gameplay.Story
             if (_gazeL < GazeSeconds && _gazeR < GazeSeconds) return;
 
             _gazeChosen = true;
+            SoundHub.Play(SoundCue.Threshold);
             bool right = _gazeR >= GazeSeconds;
             var option = right ? step.Right : step.Left;
             (right ? _gazeLeft : _gazeRight).gameObject.SetActive(false);

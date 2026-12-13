@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Awakening.Core;
 using Awakening.Core.Journey;
 using Awakening.Gameplay.MirrorChamber;
 using UnityEngine;
@@ -68,6 +69,7 @@ namespace Awakening.Gameplay.Journey
             _moments = AkashicReview.For(_standalone ? SampleSave() : j.Save);
             _seen = new bool[_moments.Length];
             Build();
+            SoundHub.SetScene(gameObject.scene.name, MusicMood.Open, 0f, standalone: true);
         }
 
         /// <summary>What the review shows when the scene is opened on its own in the Editor.</summary>

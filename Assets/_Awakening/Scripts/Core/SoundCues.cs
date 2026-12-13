@@ -19,6 +19,16 @@ namespace Awakening.Core
         BandFall,
         /// <summary>A paced breath cycle completed: a barely-there octave chime.</summary>
         BreathPaced,
+        /// <summary>Breathing in (B pressed): a soft tone that swells upward. Never a breathing sound (Mike, Dec 13).</summary>
+        BreathIn,
+        /// <summary>Breathing out (B released): the same tones settling downward.</summary>
+        BreathOut,
+        /// <summary>A heavy thought drifts back (Mirror Chamber): a low, soft minor third. Information, not alarm.</summary>
+        ThoughtStirs,
+        /// <summary>A small light freed (a thought gone, a mote added): two quick high chimes.</summary>
+        Sparkle,
+        /// <summary>Crossing a threshold (through the mirror, into the hall): a long rising harmonic arpeggio.</summary>
+        Threshold,
     }
 
     /// <summary>One sine partial of a cue: frequency as a ratio to the scene root, with a simple attack/decay envelope.</summary>
@@ -119,6 +129,42 @@ namespace Awakening.Core
             {
                 new CueNote(4f, 0.6f, 0.0f, 0.08f, 1.4f, 0f),
             },
+            // BreathIn: root, fifth, octave swelling in one after another, like filling up.
+            new[]
+            {
+                new CueNote(2f, 0.5f, 0.0f, 1.2f, 2.6f, -0.15f),
+                new CueNote(3f, 0.4f, 0.5f, 1.1f, 2.6f, 0.15f),
+                new CueNote(4f, 0.3f, 1.0f, 1.0f, 2.8f, 0f),
+            },
+            // BreathOut: octave, fifth, root, settling.
+            new[]
+            {
+                new CueNote(4f, 0.3f, 0.0f, 0.3f, 2.6f, 0f),
+                new CueNote(3f, 0.4f, 0.4f, 0.3f, 2.8f, 0.15f),
+                new CueNote(2f, 0.5f, 0.8f, 0.4f, 3.2f, -0.15f),
+            },
+            // ThoughtStirs: a soft low minor third, slow to arrive.
+            new[]
+            {
+                new CueNote(1f, 0.5f, 0.0f, 0.5f, 2.0f, -0.2f),
+                new CueNote(6f / 5f, 0.4f, 0.3f, 0.5f, 2.0f, 0.2f),
+            },
+            // Sparkle: two quick high chimes.
+            new[]
+            {
+                new CueNote(6f, 0.4f, 0.0f, 0.01f, 0.9f, -0.4f),
+                new CueNote(8f, 0.35f, 0.12f, 0.01f, 1.1f, 0.4f),
+            },
+            // Threshold: harmonic series rising slowly to the high octave.
+            new[]
+            {
+                new CueNote(2f, 0.45f, 0.0f, 0.6f, 3.4f, 0f),
+                new CueNote(3f, 0.4f, 0.3f, 0.6f, 3.4f, -0.3f),
+                new CueNote(4f, 0.36f, 0.6f, 0.6f, 3.4f, 0.3f),
+                new CueNote(5f, 0.32f, 0.9f, 0.6f, 3.3f, -0.5f),
+                new CueNote(6f, 0.28f, 1.2f, 0.6f, 3.2f, 0.5f),
+                new CueNote(8f, 0.3f, 1.4f, 0.6f, 3.0f, 0f),
+            },
         };
 
         public static CueNote[] Notes(SoundCue cue) => Cues[(int)cue];
@@ -157,6 +203,11 @@ namespace Awakening.Core
                     return t.cueLevel * t.reactiveCueScale;
                 case SoundCue.BreathPaced:
                     return t.cueLevel * t.breathCueScale;
+                case SoundCue.BreathIn:
+                case SoundCue.BreathOut:
+                    return t.cueLevel * t.breathToneScale;
+                case SoundCue.ThoughtStirs:
+                    return t.cueLevel * t.reactiveCueScale;
                 default:
                     return t.cueLevel;
             }

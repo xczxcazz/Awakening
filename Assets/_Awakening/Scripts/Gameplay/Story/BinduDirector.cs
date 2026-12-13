@@ -87,6 +87,7 @@ namespace Awakening.Gameplay.Story
             _free = j != null && j.Save.step == JourneyStep.Complete;
 
             SetUpCamera();
+            SoundHub.SetScene(gameObject.scene.name, MusicMood.Open, 0f);
             EnsureSystems();
             Build();
             _lit = _free ? ChakraColours.Length : 0;
@@ -131,6 +132,9 @@ namespace Awakening.Gameplay.Story
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.2f, 0.2f, 0.25f);
             foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) l.enabled = false;
+            // Keep the Resonance feedback from repainting the dark with the Marketplace's daylight fog colour.
+            var night = _cam.backgroundColor;
+            gameObject.AddComponent<AtmosphereProfile>().Set(night, night, night, new Vector2(150f, 200f));
         }
 
         void EnsureSystems()
@@ -194,10 +198,12 @@ namespace Awakening.Gameplay.Story
             if (_free || _lit >= ChakraColours.Length) return;
             var life = LifeCatalog.Get(_lit + 1);
             Queue(life.SentenceName + " · " + life.ChakraName, 3.5f);
+            SoundHub.Play(SoundCue.Sparkle);
             _lit++;
             if (_lit == ChakraColours.Length)
             {
                 Queue("Every life you have lived is lit.", 4f);
+                SoundHub.Play(SoundCue.Threshold);
                 Queue("Rest now. Let the light come to you.", 5f);
                 _endT = 0f;
             }

@@ -333,6 +333,8 @@ namespace Awakening.Gameplay.MirrorChamber
             if (_windowTex != null) Destroy(_windowTex);
 
             if (_session != null) UnsubscribeSession();
+            // Mira's quiet room: night music and a faint room tone under it (Mike, Dec 13: more sound in this room).
+            SoundHub.SetScene(gameObject.scene.name, MusicMood.Night, 0.2f);
             _session = new MirrorChamberSession(_mt, Resonance != null ? Resonance.Model : null, MirrorPracticeStore.Current);
             _session.ThoughtReturned += OnThoughtReturned;
             _session.ThoughtDissolving += OnThoughtDissolving;
@@ -819,29 +821,35 @@ namespace Awakening.Gameplay.MirrorChamber
 
         void OnThoughtReturned(ThoughtInstance th)
         {
+            SoundHub.Play(SoundCue.ThoughtStirs);
             UI?.Toast("\"" + th.Thought.Text + "\" drifted back.", 2.6f);
         }
 
         void OnThoughtDissolving(ThoughtInstance th)
         {
             Burst(_views[th.Index].Form.position, Hue, 60);
+            SoundHub.Play(SoundCue.Release);
             MirrorPracticeStore.Save();
         }
 
         void OnThoughtGone(ThoughtInstance th)
         {
             Burst(_views[th.Index].Form.position, Hue, 30);
+            SoundHub.Play(SoundCue.Sparkle);
             AddMote(Hue);
         }
 
         void OnRoomCleared()
         {
             UI?.Toast("The room is quiet. Your reflection is clear now.", 4.5f);
+            SoundHub.Play(SoundCue.Compassion);
         }
 
         void OnSteppedThrough()
         {
             UI?.Toast("The room folds away into light.", 4f);
+            SoundHub.Play(SoundCue.Threshold);
+            SoundHub.SetScene(gameObject.scene.name, MusicMood.Open, 0f);
             _hall.SetActive(true);
             _hallReveal = 0f;
         }
@@ -849,6 +857,7 @@ namespace Awakening.Gameplay.MirrorChamber
         void OnFinale()
         {
             MirrorPracticeStore.Save();
+            SoundHub.Play(SoundCue.Release);
             _finaleT = 0f;
         }
 

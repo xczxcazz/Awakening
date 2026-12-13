@@ -11,7 +11,10 @@ namespace Awakening.Audio
     /// reads the meter, click-out, breath and settings each frame, maps them through the engine-free
     /// <see cref="SoundscapeMixer"/>, and drives the voices:
     ///   BinauralLayer (tone layer), ResonanceDrone (harmonic bed + theme + astral shimmer),
-    ///   WorldBed (physical ambience), CueVoice (one-shots) and a KnotHum per nearby knot.
+    ///   WorldBed (physical ambience), CueVoice (one-shots), MusicVoice (generative pads and bells from
+    ///   <see cref="MusicComposer"/>) and a KnotHum per nearby knot.
+    /// Scenes without a Resonance system (title, Akashic review) get music too by calling <see cref="SoundHub.SetScene"/>
+    /// with standalone set. Gameplay code asks for cues through <see cref="SoundHub.Play"/> (it cannot see this assembly).
     ///
     /// Game events reach it without scene code: tagged acts, knot releases and paced breaths come from
     /// <see cref="ResonanceModel"/> events, click-out from <see cref="AstralModeController.Toggled"/>.
@@ -40,6 +43,11 @@ namespace Awakening.Audio
         ResonanceDrone _drone;
         WorldBed _bed;
         CueVoice _cues;
+        MusicVoice _music;
+        MusicComposer _composer;
+        readonly System.Collections.Generic.List<MusicNote> _notes = new System.Collections.Generic.List<MusicNote>();
+        MusicMood _mood;
+        string _sceneName;
         readonly System.Collections.Generic.List<KnotHum> _hums = new System.Collections.Generic.List<KnotHum>();
 
         SceneSoundProfile _profile;
@@ -88,6 +96,9 @@ namespace Awakening.Audio
             s_hasProfileOverride = false;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneLoaded += OnSceneLoaded;
+            SoundHub.Reset();
+            SoundHub.SceneSet += TryInstall;
+            SoundHub.CueRequested += PlayCue;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -101,7 +112,9 @@ namespace Awakening.Audio
 
         static void TryInstall()
         {
-            if (Instance != null || ResonanceSystem.Instance == null) return;
+            if (Instance != null) return;
+            bool standalone = SoundHub.TryGet(SceneManager.GetActiveScene().name, out var hub) && hub.standalone;
+            if (ResonanceSystem.Instance == null && !standalone) return;
             if (FindFirstObjectByType<SoundscapeDirector>() != null) return; // placed in the scene by hand
             new GameObject("Soundscape").AddComponent<SoundscapeDirector>();
         }
@@ -125,6 +138,13 @@ namespace Awakening.Audio
             _bed = Voice<WorldBed>("WorldBed");
             _cues = Voice<CueVoice>("Cues");
             _cues.SetPolyphony(_tuning.maxConcurrentCueNotes);
+            _music = Voice<MusicVoice>("Music");
+            _composer = new MusicComposer(System.Environment.TickCount);
+            _sceneName = gameObject.scene.name;
+            _mood = SoundHub.DefaultMood(_sceneName);
+            _music.SetChord(_composer.Chord, _profile.rootHz);
+            BreathInput.InhaleStarted += OnInhale;
+            BreathInput.ExhaleStarted += OnExhale;
             _drone.themeRatios = _tuning.themeRatios;
 
             UpdateOutputChannels();
@@ -138,6 +158,9 @@ namespace Awakening.Audio
             SanctuaryEvents.EchoKept += OnSanctuaryRelease;
             SanctuaryEvents.FarewellSaid += OnSanctuaryFarewell;
         }
+
+        void OnInhale() => PlayCue(SoundCue.BreathIn);
+        void OnExhale() => PlayCue(SoundCue.BreathOut);
 
         void OnSanctuaryRelease(string echoId) => PlayCue(SoundCue.Release);
         void OnSanctuaryFarewell() => PlayCue(SoundCue.Release);
@@ -173,7 +196,7 @@ namespace Awakening.Audio
                 breathPhase01 = BreathInput.PacingPhase01,
                 outputChannels = _outputChannels,
                 practice01 = s_practice01,
-                sceneWorldBed = profile.worldBed * s_bedOverride * (1f - _tuning.sanctuaryMemoryBedDuck * SanctuaryEvents.Forming01),
+                sceneWorldBed = SceneBed(profile) * s_bedOverride * (1f - _tuning.sanctuaryMemoryBedDuck * SanctuaryEvents.Forming01),
             };
             var mix = SoundscapeMixer.Mix(_tuning, prefs, input);
 
@@ -202,8 +225,37 @@ namespace Awakening.Audio
             float volume = Mathf.Clamp01(prefs.soundscapeVolume);
             foreach (var hum in _hums) hum.Drive(blend, profile.rootHz * 2f, volume);
 
+            UpdateMusic(system, input, prefs, profile);
+
             _knotScanTimer -= Time.unscaledDeltaTime;
             if (_knotScanTimer <= 0f) ScanKnots();
+        }
+
+        float SceneBed(SceneSoundProfile profile) =>
+            SoundHub.TryGet(_sceneName, out var hub) && hub.worldBed >= 0f ? hub.worldBed : profile.worldBed;
+
+        void UpdateMusic(ResonanceSystem system, in SoundscapeInput input, PlayerPreferences prefs, SceneSoundProfile profile)
+        {
+            var mood = SoundHub.TryGet(_sceneName, out var hub) ? hub.mood : SoundHub.DefaultMood(_sceneName);
+            var band = system != null ? system.Model.Band : ResonanceBand.Clear;
+            _notes.Clear();
+            bool changed = _composer.Tick(Time.unscaledDeltaTime, mood, band, input.paused, _notes);
+            _mood = mood;
+            if (changed) _music.SetChord(_composer.Chord, profile.rootHz);
+            foreach (var n in _notes) _music.Ring(n, profile.rootHz);
+
+            float level = Mathf.Clamp01(prefs.musicVolume);
+            if (input.paused) level *= _tuning.musicPausedLevel;
+            level *= Mathf.Lerp(1f, _tuning.musicAstralLevel, input.astralBlend);
+            // Breathing in swells the pad a little, like the drone.
+            float swell = input.breathing ? 1f + 0.2f * (2f * BreathEnvelope.Swell(input.breathPhase01, _tuning.breathInhaleFraction) - 1f) : 1f;
+            _music.targetPadGain = _tuning.musicPadLevel * level * swell;
+            _music.targetMelodyGain = _tuning.musicMelodyLevel * level;
+            _music.padCutoffHz = _tuning.musicPadCutoffHz;
+            _music.crossfadeSeconds = _tuning.musicChordCrossfadeSeconds;
+            _music.echoSeconds = _tuning.musicEchoSeconds;
+            _music.echoFeedback = _tuning.musicEchoFeedback;
+            _music.echoMix = _tuning.musicEchoMix;
         }
 
         void ScanKnots()
@@ -291,6 +343,8 @@ namespace Awakening.Audio
         {
             SanctuaryEvents.EchoKept -= OnSanctuaryRelease;
             SanctuaryEvents.FarewellSaid -= OnSanctuaryFarewell;
+            BreathInput.InhaleStarted -= OnInhale;
+            BreathInput.ExhaleStarted -= OnExhale;
             AudioSettings.OnAudioConfigurationChanged -= OnAudioConfigurationChanged;
             BindEventsToNothing();
             if (Instance == this) Instance = null;

@@ -1,3 +1,4 @@
+using Awakening.Core;
 using Awakening.Core.Journey;
 using Awakening.Gameplay.MirrorChamber;
 using UnityEngine;
@@ -60,6 +61,8 @@ namespace Awakening.Gameplay.Journey
             _save = SaveStore.Load();
             _continueLabel = _save != null ? JourneyFlow.Describe(_save) : null;
             BuildBackdrop();
+            // Music and the tone layer on the title too (it was silent before Dec 13).
+            SoundHub.SetScene(gameObject.scene.name, MusicMood.Open, 0f, standalone: true);
         }
 
         void BuildBackdrop()

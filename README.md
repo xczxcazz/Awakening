@@ -15,6 +15,8 @@ These hold everywhere in the game and in every pull request.
 3. The binaural / isochronic ambient layer is on by default, with an opt-out in settings. It plays inside generative music (soft pads and bells per scene mood, `Core/Music.cs` + `Audio/MusicVoice.cs`, own volume slider) and the scene's ambience, never alone. Each breath in and out (hold B) plays a soft tone, never a breathing sound.
 4. The flat PC game must run on integrated graphics. Every feature is budgeted against the "Integrated GPU" quality tier first.
 
+**New computer, or Sneezy is gone?** See [RECOVERY.md](RECOVERY.md): download the game from Releases, or rebuild it from this repo.
+
 ## First-time setup (Windows or macOS)
 
 1. **Install Git LFS** before cloning, once per machine: `git lfs install`. Art, audio and models are stored in LFS (see `.gitattributes`).
@@ -27,7 +29,7 @@ These hold everywhere in the game and in every pull request.
    - If the Package Manager reports a version mismatch on URP or another Unity package, open **Window > Package Manager**, select it, and click **Update** to the version it suggests. The manifest pins the versions current on Dec 12, 2026.
 7. On first open the **project bootstrap runs automatically** and creates the URP assets, the two quality tiers, materials and all scenes. You can re-run it any time from the menu **Awakening > Set Up Project**; it only creates what is missing.
 8. Open `Assets/_Awakening/Scenes/Marketplace.unity` and press **Play**.
-9. **Commit what Unity generated** on that first open: the `.meta` files, `Assets/_Awakening/Settings/`, `Assets/_Awakening/Scenes/`, `Assets/_Awakening/Art/Materials/`, `ProjectSettings/` and `Packages/packages-lock.json`. Never commit `Library/`, `Temp/`, `Logs/` or `UserSettings/` (already ignored).
+9. The generated assets are already committed. If Unity creates new ones (for example after a bootstrap change), **commit them**: the `.meta` files, `Assets/_Awakening/Settings/`, `Assets/_Awakening/Scenes/`, `Assets/_Awakening/Art/Materials/`, `ProjectSettings/` and `Packages/packages-lock.json`. Never commit `Library/`, `Temp/`, `Logs/` or `UserSettings/` (already ignored).
 
 ## Play the whole game
 

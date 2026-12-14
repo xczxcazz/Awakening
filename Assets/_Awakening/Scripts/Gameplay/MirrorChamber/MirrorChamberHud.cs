@@ -36,7 +36,25 @@ namespace Awakening.Gameplay.MirrorChamber
         GUIStyle _label, _labelSmall, _ringText;
         Texture2D _white;
 
-        void EnsureStyles()
+        float _lastPhase = -1f;
+
+        /// <summary>The guide ring's own phase (0..1, in then out) when a scene paces it itself (the Mirror Chamber
+        /// starts its guide on the first breath); negative = no guide running, so no dings. Left at NaN, the shared
+        /// <see cref="BreathInput.PacingPhase01"/> is used (Stage chapters, Bindu).</summary>
+        public float GuidePhase01 { get; set; } = float.NaN;
+
+        /// <summary>A ding at each turn of the guide ring, only while the ring is shown (Mike, Dec 13).</summary>
+        void Update()
+        {
+            if (WorldTime.Paused || !BreathVisible) { _lastPhase = -1f; return; }
+            float phase = float.IsNaN(GuidePhase01) ? BreathInput.PacingPhase01 : GuidePhase01;
+            if (phase < 0f) { _lastPhase = -1f; return; }
+            if (_lastPhase >= 0f && Awakening.Core.CueLibrary.TryBreathTurn(_lastPhase, phase, out var cue))
+                Awakening.Core.SoundHub.Play(cue);
+            _lastPhase = phase;
+        }
+
+                void EnsureStyles()
         {
             if (_label != null) return;
             _label = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 16, wordWrap = true, fontStyle = FontStyle.Italic };

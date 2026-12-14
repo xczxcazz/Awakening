@@ -26,7 +26,7 @@ namespace Awakening.Gameplay.Story
     [DefaultExecutionOrder(40)]
     public sealed class StoryStageDirector : MonoBehaviour
     {
-        const float TalkDistance = 3.6f, ReachDistance = 1.8f, LookDistance = 9f, GazeSeconds = 3.5f, GazeCone = 0.985f, BodyGazeCone = 0.94f;
+        const float TalkDistance = 3.6f, ReachDistance = 1.8f, LookDistance = 9f, GazeFocusSeconds = 0.8f, GazeCone = 0.985f, BodyGazeCone = 0.94f;
 
         [Header("Assigned by Awakening > Set Up Game Shell (falls back to ShellArt)")]
         [SerializeField] ResonanceTuningAsset tuning;
@@ -60,7 +60,7 @@ namespace Awakening.Gameplay.Story
         static ResonanceModel Model => ResonanceSystem.Instance != null ? ResonanceSystem.Instance.Model : null;
         bool IsAstral => _astral != null && _astral.IsAstral;
         /// <summary>A dialog or passage covers the screen.</summary>
-        bool _gazeStarted;
+        bool _gazeSeenLeft, _gazeSeenRight;
         bool DialogBusy => UI == null || UI.IsOpen || PassageOverlay.Covering;
         /// <summary>...or narration lines are still showing (steps that open by themselves wait for them).</summary>
         bool Busy => DialogBusy || _lines.Count > 0 || Time.unscaledTime < _lineUntil;
@@ -371,8 +371,8 @@ namespace Awakening.Gameplay.Story
                 // Low enough to sit in the embodied camera's view (Mike, Dec 13: at 9 m up they were out of reach).
                 _gazeLeft.position = basePos + new Vector3(-10f, 5f, 20f);
                 _gazeRight.position = basePos + new Vector3(10f, 5f, 20f);
-                _gazeStarted = false;
-                Queue("Turn to face one of the two lights and rest your eyes on it (right mouse button or right stick to look).", 6f);
+                _gazeSeenLeft = _gazeSeenRight = false;
+                Queue("Turn to face each light to hear what it holds (right mouse button or right stick to look).", 6f);
             }
             if (step.Kind == StepKind.ClickOut && IsAstral) _runner.AstralEntered();
         }
@@ -575,6 +575,11 @@ namespace Awakening.Gameplay.Story
             return to.sqrMagnitude > 0.01f && fwd.sqrMagnitude > 0.01f && Vector3.Dot(to.normalized, fwd.normalized) > BodyGazeCone;
         }
 
+        /// <summary>
+        /// The two lights (Mike, Dec 13): looking at a light only shows what it means; nothing is chosen by looking.
+        /// Once both have been seen, E while facing one asks to confirm. Clicked out, the screen centre must rest on
+        /// the light; in the body, facing it is enough.
+        /// </summary>
         void UpdateGaze(StoryStep step, float dt)
         {
             if (_gazeChosen) return;
@@ -582,38 +587,51 @@ namespace Awakening.Gameplay.Story
             float pulse = 0.85f + 0.15f * Mathf.Sin(_t * 1.6f);
             bool onLeft = Resting(cam, _gazeLeft.position), onRight = Resting(cam, _gazeRight.position);
             if (onLeft && onRight) onRight = false;
-            _gazeL = Mathf.Clamp(_gazeL + (onLeft && !DialogBusy ? dt : -dt * 0.5f), 0f, GazeSeconds);
-            _gazeR = Mathf.Clamp(_gazeR + (onRight && !DialogBusy ? dt : -dt * 0.5f), 0f, GazeSeconds);
-            var lc = MirrorArt.Rgb(step.Left.Colour, 0.55f + 0.45f * _gazeL / GazeSeconds);
-            var rc = MirrorArt.Rgb(step.Right.Colour, 0.55f + 0.45f * _gazeR / GazeSeconds);
-            SanctuaryArt.Paint(_gazeLeftGlow, lc * pulse);
-            SanctuaryArt.Paint(_gazeRightGlow, rc * pulse);
-            _gazeLeft.localScale = Vector3.one * (1f + 0.6f * _gazeL / GazeSeconds);
-            _gazeRight.localScale = Vector3.one * (1f + 0.6f * _gazeR / GazeSeconds);
-            // Visible progress (Mike, Dec 13: nothing seemed to happen while he looked).
-            float lead = Mathf.Max(_gazeL, _gazeR);
-            if (lead > 0.05f && !DialogBusy)
+            _gazeL = Mathf.Clamp(_gazeL + (onLeft ? dt : -dt), 0f, GazeFocusSeconds);
+            _gazeR = Mathf.Clamp(_gazeR + (onRight ? dt : -dt), 0f, GazeFocusSeconds);
+            float l01 = _gazeL / GazeFocusSeconds, r01 = _gazeR / GazeFocusSeconds;
+            SanctuaryArt.Paint(_gazeLeftGlow, MirrorArt.Rgb(step.Left.Colour, 0.55f + 0.45f * l01) * pulse);
+            SanctuaryArt.Paint(_gazeRightGlow, MirrorArt.Rgb(step.Right.Colour, 0.55f + 0.45f * r01) * pulse);
+            _gazeLeft.localScale = Vector3.one * (1f + 0.4f * l01);
+            _gazeRight.localScale = Vector3.one * (1f + 0.4f * r01);
+            if (DialogBusy) return;
+
+            bool focusLeft = l01 >= 1f, focusRight = r01 >= 1f;
+            if (focusLeft && !_gazeSeenLeft) { _gazeSeenLeft = true; SoundHub.Play(SoundCue.Sparkle); }
+            if (focusRight && !_gazeSeenRight) { _gazeSeenRight = true; SoundHub.Play(SoundCue.Sparkle); }
+            bool bothSeen = _gazeSeenLeft && _gazeSeenRight;
+
+            if (focusLeft || focusRight)
             {
-                if (!_gazeStarted) { _gazeStarted = true; SoundHub.Play(SoundCue.Sparkle); }
-                var title = _gazeL >= _gazeR ? step.Left.Title : step.Right.Title;
-                int filled = Mathf.Clamp(Mathf.RoundToInt(lead / GazeSeconds * 10f), 0, 10);
-                UI?.Prompt(title + "   " + new string('•', filled) + new string('·', 10 - filled));
+                bool right = focusRight;
+                var option = right ? step.Right : step.Left;
+                string next = bothSeen ? "E  Choose this story" : "Now turn to the other light, to the " + (right ? "left" : "right") + ".";
+                UI?.Prompt(option.Title + ":  " + option.Summary + "\n" + next);
+                if (bothSeen && InputBridge.InteractPressed)
+                {
+                    var other = right ? step.Left : step.Right;
+                    UI.Open(option.Title, option.Summary + "\n\nThe other light: " + other.Title.ToLowerInvariant() + ".",
+                        new DialogueOverlay.Option("Live in " + option.Title.ToLowerInvariant() + ".", () => ChooseGaze(step, right)),
+                        new DialogueOverlay.Option("Keep looking.", null));
+                }
             }
-            else if (!DialogBusy) UI?.Prompt("Turn to face a light and rest your eyes on it");
-            if (lead < 0.05f) _gazeStarted = false;
-            if (_stepT > 20f && _gazeL < 0.1f && _gazeR < 0.1f && !Busy)
+            else UI?.Prompt(bothSeen ? "Face the light you choose, then press E" : "Turn to face a light to hear what it holds");
+
+            if (_stepT > 25f && !_gazeSeenLeft && !_gazeSeenRight && !Busy)
             {
-                Queue("Two lights in the sky. Face one and keep it in front of you for a few breaths.", 5f);
+                Queue("Two lights out over the market, one to each side. Turn to face one.", 5f);
                 _stepT = 0f;
             }
-            if (_gazeL < GazeSeconds && _gazeR < GazeSeconds) return;
+        }
 
+        void ChooseGaze(StoryStep step, bool right)
+        {
+            if (_gazeChosen) return;
             _gazeChosen = true;
+            UI?.Prompt(null);
             SoundHub.Play(SoundCue.Threshold);
-            bool right = _gazeR >= GazeSeconds;
             var option = right ? step.Right : step.Left;
             (right ? _gazeLeft : _gazeRight).gameObject.SetActive(false);
-            Queue(option.Title, 3.5f);
             foreach (var line in option.Ending) Queue(line, 5f);
             // The game's only comment, the same for both (science path doc: the chance story is never mocked).
             Queue("Both stories fit what we know. You chose the one you'll live in.", 6f);

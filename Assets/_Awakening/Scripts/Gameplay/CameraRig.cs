@@ -53,7 +53,7 @@ namespace Awakening.Gameplay
         {
             if (target == null) return;
             Vector3 focus = target.position + Vector3.up * height;
-            transform.position = Clamp(focus + Quaternion.Euler(_pitch, _yaw, 0f) * new Vector3(0f, 0f, -distance), EmbodiedBounds);
+            transform.position = Unblocked(focus, Clamp(focus + Quaternion.Euler(_pitch, _yaw, 0f) * new Vector3(0f, 0f, -distance), EmbodiedBounds));
             transform.LookAt(focus);
         }
 
@@ -62,6 +62,37 @@ namespace Awakening.Gameplay
             if (!b.HasValue) return p;
             var v = b.Value;
             return new Vector3(Mathf.Clamp(p.x, v.min.x, v.max.x), Mathf.Clamp(p.y, v.min.y, v.max.y), Mathf.Clamp(p.z, v.min.z, v.max.z));
+        }
+
+        const float CameraRadius = 0.25f;
+        static readonly RaycastHit[] s_hits = new RaycastHit[16];
+        bool _blocked;
+
+        /// <summary>
+        /// Keeps the embodied camera on the player's side of walls (Mike, Dec 13: in Dov's room the camera started
+        /// behind a wall). Casts from the look-at point toward the wanted spot and stops short of the first static
+        /// collider. Beings and the player themselves never push the camera in.
+        /// </summary>
+        Vector3 Unblocked(Vector3 focus, Vector3 wanted)
+        {
+            _blocked = false;
+            Vector3 dir = wanted - focus;
+            float len = dir.magnitude;
+            if (len < 0.01f) return wanted;
+            dir /= len;
+            int n = Physics.SphereCastNonAlloc(focus, CameraRadius, dir, s_hits, len, ~0, QueryTriggerInteraction.Ignore);
+            float best = len;
+            for (int i = 0; i < n; i++)
+            {
+                var h = s_hits[i];
+                if (h.collider == null || h.distance <= 0f) continue;   // started inside it (the player's own capsule)
+                if (target != null && h.collider.transform.IsChildOf(target.root)) continue;
+                if (h.collider is CharacterController || h.collider.GetComponentInParent<Being>() != null) continue;
+                if (h.distance < best) best = h.distance;
+            }
+            if (best >= len) return wanted;
+            _blocked = true;
+            return focus + dir * Mathf.Max(0.3f, best - 0.05f);
         }
 
         public void EnterAstral()
@@ -101,8 +132,12 @@ namespace Awakening.Gameplay
             _yaw += look.x;
             _pitch = Mathf.Clamp(_pitch - look.y, minPitch, maxPitch);
             Vector3 focus = target.position + Vector3.up * height;
-            Vector3 want = Clamp(focus + Quaternion.Euler(_pitch, _yaw, 0f) * new Vector3(0f, 0f, -distance), EmbodiedBounds);
-            transform.position = Vector3.Lerp(transform.position, want, 1f - Mathf.Exp(-followSharpness * dt));
+            Vector3 want = Unblocked(focus, Clamp(focus + Quaternion.Euler(_pitch, _yaw, 0f) * new Vector3(0f, 0f, -distance), EmbodiedBounds));
+            // Pull in at once when a wall cuts in (never show the back of a wall); ease back out.
+            float wantDist = (want - focus).sqrMagnitude, nowDist = (transform.position - focus).sqrMagnitude;
+            transform.position = wantDist < nowDist - 0.01f && _blocked
+                ? want
+                : Vector3.Lerp(transform.position, want, 1f - Mathf.Exp(-followSharpness * dt));
             transform.LookAt(focus);
         }
     }

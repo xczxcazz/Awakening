@@ -91,6 +91,9 @@ namespace Awakening.Core.Story
     public sealed class GazeOption
     {
         public string Title;
+        /// <summary>One line on what this reading means, shown while the player looks at it, before any choice
+        /// (Mike, Dec 13: you must know both stories before you pick one).</summary>
+        public string Summary;
         /// <summary>0xRRGGBB of the light.</summary>
         public uint Colour;
         public string Flag;

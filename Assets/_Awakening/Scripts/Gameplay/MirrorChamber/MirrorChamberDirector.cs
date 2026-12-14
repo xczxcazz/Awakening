@@ -650,6 +650,7 @@ namespace Awakening.Gameplay.MirrorChamber
             float cycle = BreathCycle;
             float phase = BreathingNow ? ((_time - _guideStart) % cycle) / cycle : 0f;
             _hud.Guide = BreathingNow ? 0.5f - 0.5f * Mathf.Cos(phase * Mathf.PI * 2f) : 0f;
+            _hud.GuidePhase01 = BreathingNow ? phase : -1f;   // the turn dings follow this room's own guide
             _hud.Fill = _breathFill;
             _hud.Feedback = _feedback;
             _hud.BreathText = !BreathingNow ? "Hold B to breathe in as the ring grows"

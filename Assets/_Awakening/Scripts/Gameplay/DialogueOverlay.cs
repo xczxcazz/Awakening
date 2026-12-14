@@ -102,7 +102,11 @@ namespace Awakening.Gameplay
                 GUI.Label(new Rect(w * 0.2f, h * 0.12f, w * 0.6f, 60f), _toast, _toastStyle);
 
             if (!IsOpen && !string.IsNullOrEmpty(_prompt))
-                GUI.Label(new Rect(w * 0.3f, h * 0.78f, w * 0.4f, 30f), _prompt, _toastStyle);
+            {
+                // Grows upward for longer prompts (the two lights' readings), one line stays where it always was.
+                float pw = w * 0.5f, ph = Mathf.Max(30f, _toastStyle.CalcHeight(new GUIContent(_prompt), pw));
+                GUI.Label(new Rect(w * 0.25f, h * 0.78f + 30f - ph, pw, ph), _prompt, _toastStyle);
+            }
 
             if (!IsOpen) return;
             float bw = Mathf.Min(640f, w - 40f);

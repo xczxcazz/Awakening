@@ -62,6 +62,9 @@ namespace Awakening.Gameplay.HorizonSanctuary
         readonly Queue<(string text, float seconds)> _lines = new Queue<(string, float)>();
         float _lineFreeAt, _time, _starGlow;
         bool _lanternHintShown, _leaving;
+        float _clickOutNoteAt;
+        const float LanternHintAfterSeconds = 45f;
+        const string AlreadyLightLine = "Here you are already light. There is nowhere further out to go.";
         Vector3 _lanternPos;
         MaterialPropertyBlock _block;
         static readonly int BaseMapSt = Shader.PropertyToID("_BaseMap_ST");
@@ -93,7 +96,8 @@ namespace Awakening.Gameplay.HorizonSanctuary
             BuildCamera();
             _motor.Bind(_rig, _player.GetChild(0));
             _astral.Bind(_motor, _rig);
-            _astral.CanToggle = () => UI == null || !UI.IsOpen;
+            // The shore is already an astral place (Mike, Dec 15): no clicking out here. The player walks it as light.
+            _astral.CanToggle = () => false;
             _lovedOne = LovedOneView.Create(transform, _content.LovedOne, SanctuaryArt.OnGround(LovedOneStartXZ.x, LovedOneStartXZ.y),
                 SanctuaryArt.OrAlpha(glowMaterial), SanctuaryArt.OrAdditive(additiveMaterial), _disc);
             _lovedOne.Bind(_player);
@@ -105,6 +109,7 @@ namespace Awakening.Gameplay.HorizonSanctuary
             var web = new GameObject("ThreadWeb").AddComponent<ThreadWeb>();
             web.transform.SetParent(transform, false);
             web.Configure(SanctuaryArt.OrAlpha(glowMaterial), field);
+            web.AlwaysVisible = true;
         }
 
         /// <summary>After the portal hands over the carried life (scene-loaded runs between Awake and Start).</summary>
@@ -376,6 +381,8 @@ namespace Awakening.Gameplay.HorizonSanctuary
             cc.height = 2f;
             cc.radius = 0.35f;
             BeingFactory.Toy(root.transform, 1, SanctuaryArt.OrLit(sandMaterial), new Color(0.16f, 0.62f, 0.56f), hat: false, isPlayer: true, phone: false);
+            // Here the player is their light form, as the loved one is (the body stays folded into the heart point).
+            root.GetComponent<LightForm>().AlwaysAstral = true;
             root.AddComponent<Being>().Configure("player", "You", null, 0f);
             _motor = root.AddComponent<PlayerMotor>();
             _player = root.transform;
@@ -429,7 +436,15 @@ namespace Awakening.Gameplay.HorizonSanctuary
             }
             SanctuaryEvents.Forming01 = forming;
 
-            if (IsAstral && !_lanternHintShown)
+            // Click-out is off here, so a press gets a gentle word instead of nothing.
+            if (InputBridge.ClickOutPressed && !dialog && !_leaving && _time >= _clickOutNoteAt)
+            {
+                _clickOutNoteAt = _time + 8f;
+                UI?.Toast(AlreadyLightLine, 4f);
+            }
+
+            // The Lantern used to be found by clicking out; now it is mentioned once the visit has settled.
+            if (!_lanternHintShown && _time > LanternHintAfterSeconds && !dialog)
             {
                 _lanternHintShown = true;
                 Say(_content.LanternHint, 6f);
@@ -468,7 +483,7 @@ namespace Awakening.Gameplay.HorizonSanctuary
             }
 
             // The Lantern bobs gently and brightens while clicked out.
-            float astral = _astral != null ? _astral.Blend : 0f;
+            const float astral = 1f;   // the shore is astral: the Lantern is always at its clicked-out brightness
             _lantern.position = Vector3.Lerp(_lantern.position, _lanternPos + Vector3.up * Mathf.Sin(_time * 1.3f) * 0.12f, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 0.6f));
             _lanternLight.intensity = 0.9f + astral * 0.8f;
             _lanternGlow.transform.localScale = Vector3.one * (0.8f + astral * 0.5f);

@@ -28,6 +28,12 @@ namespace Awakening.Gameplay.Beings
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         static readonly int BaseMap = Shader.PropertyToID("_BaseMap");
 
+        /// <summary>
+        /// Shows the light form all the time, whatever the click-out is doing. For places that are already astral
+        /// (the Horizon Sanctuary shore), so the player is light there like the loved one beside them.
+        /// </summary>
+        public bool AlwaysAstral { get; set; }
+
         /// <summary>Where the light sits (moves with the body). Threads and knots attach here.</summary>
         public Transform Light => _light;
 
@@ -111,7 +117,7 @@ namespace Awakening.Gameplay.Beings
             if (!_knotsAttached) AttachKnots();
             var style = BeingStyleAsset.Current;
             var t = style.look;
-            float blend = AstralModeController.Instance != null ? AstralModeController.Instance.Blend : 0f;
+            float blend = AlwaysAstral ? 1f : AstralModeController.Instance != null ? AstralModeController.Instance.Blend : 0f;
 
             // Body folds into the heart.
             if (_fold != null)

@@ -124,6 +124,20 @@ namespace Awakening.Gameplay.Marketplace
                 Box(g, stallMaterial, new Color(0.8f, 0.45f, 0.3f), new Vector3(0f, 2.5f, 0f), new Vector3(3.6f, 0.1f, 1.9f));
             }
 
+            // Invisible ring just inside the buildings, so the square ends at the houses and never at the edge of the
+            // world (Mike, Dec 15: he walked out between two buildings and fell). PlayerMotor's edge guard backs it up.
+            var edge = new GameObject("SquareEdge").transform;
+            edge.SetParent(transform, false);
+            const int edgeSegments = 48;
+            const float edgeRadius = 34.5f;
+            for (int i = 0; i < edgeSegments; i++)
+            {
+                float a = i / (float)edgeSegments * Mathf.PI * 2f;
+                WalkBarrier.Box(edge, new Vector3(Mathf.Cos(a) * edgeRadius, 1.5f, Mathf.Sin(a) * edgeRadius),
+                    Quaternion.Euler(0f, -a * Mathf.Rad2Deg + 90f, 0f),
+                    new Vector3(2f * Mathf.PI * edgeRadius / edgeSegments + 0.3f, 3f, 0.5f), "Edge");
+            }
+
             var buildings = new GameObject("Buildings").transform;
             buildings.SetParent(transform, false);
             for (int i = 0; i < 20; i++)

@@ -88,6 +88,7 @@ namespace Awakening.Gameplay
                 if (h.collider == null || h.distance <= 0f) continue;   // started inside it (the player's own capsule)
                 if (target != null && h.collider.transform.IsChildOf(target.root)) continue;
                 if (h.collider is CharacterController || h.collider.GetComponentInParent<Being>() != null) continue;
+                if (h.collider.GetComponent<WalkBarrier>() != null) continue;   // invisible edges stop feet, not the view
                 if (h.distance < best) best = h.distance;
             }
             if (best >= len) return wanted;

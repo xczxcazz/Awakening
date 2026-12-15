@@ -70,10 +70,8 @@ namespace Awakening.Gameplay.Story
                     var rail = Solid(PrimitiveType.Cube, root, new Color(0.55f, 0.57f, 0.62f), new Vector3(Mathf.Cos(a) * 12f, 0.95f, Mathf.Sin(a) * 12f), new Vector3(2.8f, 0.08f, 0.08f));
                     rail.transform.rotation = Quaternion.Euler(0f, -deg + 90f, 0f);
                     // Invisible fence so nobody walks off the hill; it sits below the eye line and hides nothing.
-                    var fence = new GameObject("TerraceFence").AddComponent<BoxCollider>();
-                    fence.transform.SetParent(root, false);
-                    fence.transform.SetPositionAndRotation(new Vector3(Mathf.Cos(a) * 12f, 1f, Mathf.Sin(a) * 12f), Quaternion.Euler(0f, -deg + 90f, 0f));
-                    fence.size = new Vector3(2.8f, 2f, 0.3f);
+                    WalkBarrier.Box(root, new Vector3(Mathf.Cos(a) * 12f, 1f, Mathf.Sin(a) * 12f), Quaternion.Euler(0f, -deg + 90f, 0f),
+                        new Vector3(2.8f, 2f, 0.3f), "TerraceFence");
                     Solid(PrimitiveType.Cube, root, new Color(0.5f, 0.52f, 0.58f), new Vector3(Mathf.Cos(a) * 12f, 0.5f, Mathf.Sin(a) * 12f), new Vector3(0.08f, 1f, 0.08f));
                     continue;
                 }

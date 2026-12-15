@@ -22,6 +22,9 @@ namespace Awakening.Gameplay
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         MaterialPropertyBlock _block;
 
+        /// <summary>Threads stay visible without clicking out (the shore, which is already an astral place).</summary>
+        public bool AlwaysVisible { get; set; }
+
         public void Configure(Material material, Transform fieldPoint)
         {
             threadMaterial = material;
@@ -32,7 +35,7 @@ namespace Awakening.Gameplay
 
         void LateUpdate()
         {
-            float blend = AstralModeController.Instance != null ? AstralModeController.Instance.Blend : 0f;
+            float blend = AlwaysVisible ? 1f : AstralModeController.Instance != null ? AstralModeController.Instance.Blend : 0f;
             Vector3 f = field != null ? field.position : transform.position;
 
             foreach (var being in Being.All)
